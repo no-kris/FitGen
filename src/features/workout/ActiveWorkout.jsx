@@ -6,12 +6,13 @@ import parseSetsCount from "../../utils/parseSetsCount";
 import WorkoutCard from "./WorkoutCard";
 import Modal from "../../components/ui/Modal";
 import { useWorkout } from "../../hooks/useWorkout";
-import { useAppContext } from "../../context/AppContext";
+import { useDataContext } from "../../context/DataContext";
 import { activeWorkoutStore } from "../../services/storage/activeWorkoutStore";
+import { VIEWS } from "../../views";
 
 export default function ActiveWorkout() {
-  const { activeWorkout: workout, setView } = useAppContext();
-  const onClose = () => setView("plan");
+  const { activeWorkout: workout, setView } = useDataContext();
+  const onClose = () => setView(VIEWS.PLAN);
   const { handleFinishWorkout } = useWorkout();
 
   const [logs, setLogs] = useState(

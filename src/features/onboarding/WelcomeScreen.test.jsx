@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
 
 vi.mock("../../services/firebase/authServices", () => ({
   authService: {
@@ -32,9 +32,9 @@ describe("WelcomeScreen", () => {
 
   it("renders only the Initialize Account button", () => {
     render(
-      <AppContext.Provider value={{ setShowAuth: vi.fn() }}>
+      <AuthContext.Provider value={{ setShowAuth: vi.fn() }}>
         <WelcomeScreen />
-      </AppContext.Provider>
+      </AuthContext.Provider>
     );
 
     const buttons = screen.getAllByRole("button");
@@ -46,9 +46,9 @@ describe("WelcomeScreen", () => {
     const setShowAuth = vi.fn();
 
     render(
-      <AppContext.Provider value={{ setShowAuth }}>
+      <AuthContext.Provider value={{ setShowAuth }}>
         <WelcomeScreen />
-      </AppContext.Provider>
+      </AuthContext.Provider>
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Initialize Account" }));

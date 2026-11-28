@@ -1,9 +1,9 @@
 import { Activity } from "lucide-react";
 import Button from "../../components/ui/Button";
-import { useAppContext } from "../../context/AppContext";
+import { useAuthContext } from "../../context/AuthContext";
 
 export default function WelcomeScreen() {
-  const { setShowAuth } = useAppContext();
+  const { setShowAuth } = useAuthContext();
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center p-6">

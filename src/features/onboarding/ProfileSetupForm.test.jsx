@@ -8,7 +8,8 @@ import {
   act,
   cleanup,
 } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import { DataContext } from "../../context/DataContext";
 
 const generateInitialPlanMock = vi.hoisted(() => vi.fn());
 
@@ -41,10 +42,13 @@ function createContextValue(overrides = {}) {
 
 function renderSetupForm(contextOverrides = {}) {
   const contextValue = createContextValue(contextOverrides);
+  const { user, ...dataContextValue } = contextValue;
   const result = render(
-    <AppContext.Provider value={contextValue}>
-      <ProfileSetupForm />
-    </AppContext.Provider>
+    <AuthContext.Provider value={{ user }}>
+      <DataContext.Provider value={dataContextValue}>
+        <ProfileSetupForm />
+      </DataContext.Provider>
+    </AuthContext.Provider>
   );
   return { ...result, contextValue };
 }

@@ -9,7 +9,8 @@ import {
   act,
   cleanup,
 } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import { DataContext } from "../../context/DataContext";
 
 vi.mock("@capacitor/haptics", () => ({
   Haptics: { vibrate: vi.fn() },
@@ -71,8 +72,10 @@ function renderActiveWorkout(overrides = {}) {
   const setView = vi.fn();
   const setActiveWorkout = vi.fn();
 
-  const contextValue = {
+  const authContextValue = {
     user: "user" in overrides ? overrides.user : { uid: "user-1" },
+  };
+  const dataContextValue = {
     isSynced: "isSynced" in overrides ? overrides.isSynced : true,
     syncError: null,
     activeWorkout: overrides.activeWorkout ?? makeWorkoutDay(),
@@ -83,9 +86,11 @@ function renderActiveWorkout(overrides = {}) {
   };
 
   const utils = render(
-    <AppContext.Provider value={contextValue}>
-      <ActiveWorkout />
-    </AppContext.Provider>
+    <AuthContext.Provider value={authContextValue}>
+      <DataContext.Provider value={dataContextValue}>
+        <ActiveWorkout />
+      </DataContext.Provider>
+    </AuthContext.Provider>
   );
 
   return {

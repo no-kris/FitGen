@@ -4,16 +4,17 @@ import { Loader2, Settings } from "lucide-react";
 import Button from "../../components/ui/Button";
 import handleNextStep from "./helpers/handleNextStep";
 import generateInitialPlan from "../../utils/generateInitialPlan";
-import { useAppContext } from "../../context/AppContext";
+import { useAuthContext } from "../../context/AuthContext";
+import { useDataContext } from "../../context/DataContext";
 
 export default function ProfileSetupForm() {
+  const { user = null } = useAuthContext();
   const {
     handleSavePlan: onSavePlan,
-    user = null,
     isSynced = true,
     syncError = null,
     retrySync,
-  } = useAppContext();
+  } = useDataContext();
   const [step, setStep] = useState(1);
   const totalSteps = 8;
   const [formData, setFormData] = useState({

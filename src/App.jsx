@@ -1,44 +1,51 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import WelcomeScreen from "./features/onboarding/WelcomeScreen";
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Modal from "./components/ui/Modal";
 import AuthModal from "./features/auth/AuthModal";
 import Layout from "./components/layout/Layout";
-import ProfileScreen from "./components/screens/ProfileScreen";
-import ProfileSetupForm from "./features/onboarding/ProfileSetupForm";
-import LogsScreen from "./components/screens/LogsScreen";
-import PlanDashboard from "./features/dashboard/PlanDashboard";
-import ActiveWorkout from "./features/workout/ActiveWorkout";
 import { activeWorkoutStore } from "./services/storage/activeWorkoutStore";
-import { AppContext } from "./context/AppContext";
+import { AuthContext } from "./context/AuthContext";
+import { DataContext } from "./context/DataContext";
 import { useAuthObserver } from "./hooks/useAuthObserver";
 import { useUserData } from "./hooks/useUserData";
+import { DEFAULT_VIEW, VIEWS, getViewConfig } from "./views";
 
 function App() {
-  const [view, setView] = useState("welcome");
+  const [view, setView] = useState(DEFAULT_VIEW);
   const [showAuth, setShowAuth] = useState(false);
   const [activeWorkout, setActiveWorkout] = useState(null);
   const [isSavingPlan, setIsSavingPlan] = useState(false);
   const [isResettingProgram, setIsResettingProgram] = useState(false);
   const clearLocalDataRef = useRef(null);
 
-  const clearStorage = () => {
+  const clearStorage = useCallback(() => {
     clearLocalDataRef.current?.();
     setActiveWorkout(null);
     activeWorkoutStore.clear();
     setIsSavingPlan(false);
     setIsResettingProgram(false);
-  };
+  }, []);
 
-  const handleLogoutEvent = () => {
+  const handleLogoutEvent = useCallback(() => {
     clearStorage();
-    setView("welcome");
-  };
+    setView(VIEWS.WELCOME);
+  }, [clearStorage]);
 
-  const handleSyncComplete = (hasPlan) => {
-    if (view === "welcome") {
-      setView(hasPlan ? "plan" : "profile");
-    }
-  };
+  const handleSyncComplete = useCallback((hasPlan) => {
+    setView((currentView) =>
+      currentView === VIEWS.WELCOME
+        ? hasPlan
+          ? VIEWS.PLAN
+          : VIEWS.PROFILE
+        : currentView
+    );
+  }, []);
 
   const { user, setUser } = useAuthObserver(handleLogoutEvent);
   const {
@@ -67,95 +74,133 @@ function App() {
     [profile, plan, workouts]
   );
 
-  const handleSavePlan = async (nextPlan, nextProfile) => {
-    setIsSavingPlan(true);
-    try {
-      await savePlan(nextPlan, nextProfile);
-      setView("plan");
-    } finally {
-      setIsSavingPlan(false);
-    }
-  };
+  const handleSavePlan = useCallback(
+    async (nextPlan, nextProfile) => {
+      setIsSavingPlan(true);
+      try {
+        await savePlan(nextPlan, nextProfile);
+        setView(VIEWS.PLAN);
+      } finally {
+        setIsSavingPlan(false);
+      }
+    },
+    [savePlan]
+  );
 
-  const handleResetSystem = async () => {
+  const handleResetSystem = useCallback(async () => {
     setIsResettingProgram(true);
     try {
       await resetProgram();
       activeWorkoutStore.clear();
       setActiveWorkout(null);
-      setView("profile");
+      setView(VIEWS.PROFILE);
     } finally {
       setIsResettingProgram(false);
     }
-  };
+  }, [resetProgram]);
 
-  const contextValue = {
-    user,
-    setUser,
-    showAuth,
-    setShowAuth,
-    profile,
+  const handleCloseAuth = useCallback(() => {
+    setShowAuth(false);
+  }, []);
+
+  const authContextValue = useMemo(
+    () => ({
+      user,
+      setUser,
+      showAuth,
+      setShowAuth,
+    }),
+    [user, setUser, showAuth]
+  );
+
+  const dataContextValue = useMemo(
+    () => ({
+      profile,
+      plan,
+      workouts,
+      status,
+      error,
+      isSynced,
+      syncError,
+      retrySync,
+      savePlan,
+      updatePlan,
+      addWorkout,
+      resetProgram,
+      deleteAll,
+      userData,
+      view,
+      setView,
+      activeWorkout,
+      setActiveWorkout,
+      clearStorage,
+      handleSavePlan,
+      handleResetSystem,
+    }),
+    [
+      profile,
+      plan,
+      workouts,
+      status,
+      error,
+      isSynced,
+      syncError,
+      retrySync,
+      savePlan,
+      updatePlan,
+      addWorkout,
+      resetProgram,
+      deleteAll,
+      userData,
+      view,
+      activeWorkout,
+      clearStorage,
+      handleSavePlan,
+      handleResetSystem,
+    ]
+  );
+
+  const activeViewConfig = getViewConfig(view);
+  const ActiveViewComponent = activeViewConfig.resolveComponent({
     plan,
-    workouts,
-    status,
-    error,
-    isSynced,
-    syncError,
-    retrySync,
-    savePlan,
-    updatePlan,
-    addWorkout,
-    resetProgram,
-    deleteAll,
-    userData,
-    view,
-    setView,
+    isSavingPlan,
+    isResettingProgram,
     activeWorkout,
-    setActiveWorkout,
-    clearStorage,
-    handleSavePlan,
-    handleResetSystem,
-  };
+  });
+
+  const viewElement = ActiveViewComponent
+    ? createElement(ActiveViewComponent)
+    : null;
+
+  const renderedView =
+    viewElement && activeViewConfig.wrapperClassName !== null ? (
+      <div className={activeViewConfig.wrapperClassName || undefined}>
+        {viewElement}
+      </div>
+    ) : (
+      viewElement
+    );
 
   return (
-    <AppContext.Provider value={contextValue}>
-      <div className="app-container">
-        {view === "welcome" ? (
-          <WelcomeScreen />
-        ) : (
-          <Layout>
-            {view === "plan" && <PlanDashboard />}
-            {view === "logs" && (
-              <div className="view-container">
-                <LogsScreen />
-              </div>
-            )}
-            {view === "profile" && (
-              <div className="view-container">
-                {(userData.plan || isResettingProgram) && !isSavingPlan ? (
-                  <ProfileScreen />
-                ) : (
-                  <ProfileSetupForm />
-                )}
-              </div>
-            )}
-            {view === "active" && activeWorkout && (
-              <div>
-                <ActiveWorkout />
-              </div>
-            )}
-          </Layout>
-        )}
-      </div>
+    <AuthContext.Provider value={authContextValue}>
+      <DataContext.Provider value={dataContextValue}>
+        <div className="app-container">
+          {activeViewConfig.useLayout ? (
+            <Layout>{renderedView}</Layout>
+          ) : (
+            renderedView
+          )}
+        </div>
 
-      <Modal
-        isOpen={showAuth}
-        onClose={() => setShowAuth(false)}
-        title="LOGIN OR SIGNUP"
-      >
-        <AuthModal onClose={() => setShowAuth(false)} />
-      </Modal>
-    </AppContext.Provider>
+        <Modal
+          isOpen={showAuth}
+          onClose={handleCloseAuth}
+          title="LOGIN OR SIGNUP"
+        >
+          <AuthModal onClose={handleCloseAuth} />
+        </Modal>
+      </DataContext.Provider>
+    </AuthContext.Provider>
   );
 }
 

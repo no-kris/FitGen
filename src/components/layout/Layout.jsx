@@ -1,38 +1,36 @@
 import NavIcon from "../ui/NavIcon";
 import { Calendar, Dumbbell, User } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useDataContext } from "../../context/DataContext";
+import { VIEWS, getViewConfig } from "../../views";
 
 export default function Layout({ children }) {
-  const { view, setView } = useAppContext();
+  const { view, setView } = useDataContext();
+  const { showNav } = getViewConfig(view);
 
   return (
     <div className="app-container">
-      <div
-        className={`content-area ${
-          view !== "welcome" && view !== "active" ? "has-nav" : ""
-        }`}
-      >
+      <div className={`content-area ${showNav ? "has-nav" : ""}`}>
         {children}
       </div>
-      {view !== "welcome" && view !== "active" && (
+      {showNav && (
         <div className="bottom-nav">
           <NavIcon
             icon={Calendar}
             label="PLAN"
-            onClick={() => setView("plan")}
-            active={view === "plan"}
+            onClick={() => setView(VIEWS.PLAN)}
+            active={view === VIEWS.PLAN}
           />
           <NavIcon
             icon={Dumbbell}
             label="LOGS"
-            onClick={() => setView("logs")}
-            active={view === "logs"}
+            onClick={() => setView(VIEWS.LOGS)}
+            active={view === VIEWS.LOGS}
           />
           <NavIcon
             icon={User}
             label="PROFILE"
-            onClick={() => setView("profile")}
-            active={view === "profile"}
+            onClick={() => setView(VIEWS.PROFILE)}
+            active={view === VIEWS.PROFILE}
           />
         </div>
       )}

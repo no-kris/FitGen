@@ -9,7 +9,8 @@ import {
   act,
   cleanup,
 } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import { DataContext } from "../../context/DataContext";
 
 const authServiceMock = vi.hoisted(() => ({
   logout: vi.fn(),
@@ -62,6 +63,15 @@ function createContextValue(overrides = {}) {
   };
 }
 
+function ProfileProviders({ value, children }) {
+  const { user, ...dataValue } = value;
+  return (
+    <AuthContext.Provider value={{ user }}>
+      <DataContext.Provider value={dataValue}>{children}</DataContext.Provider>
+    </AuthContext.Provider>
+  );
+}
+
 describe("ProfileScreen", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -77,9 +87,9 @@ describe("ProfileScreen", () => {
 
   it("always renders RESET SYSTEM, LOGOUT, PRIVACY POLICY, DELETE ACCOUNT, and File REPORT buttons", () => {
     render(
-      <AppContext.Provider value={createContextValue()}>
+      <ProfileProviders value={createContextValue()}>
         <ProfileScreen />
-      </AppContext.Provider>
+      </ProfileProviders>
     );
 
     expect(screen.getByRole("button", { name: "RESET SYSTEM" })).toBeTruthy();
@@ -92,14 +102,14 @@ describe("ProfileScreen", () => {
   describe("cloud sync status banner and reset guards", () => {
     it("renders pending status banner and disables Reset Program confirmation while cloud sync is pending", () => {
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({
             isSynced: false,
             syncError: null,
           })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       const status = screen.getByRole("status");
@@ -122,7 +132,7 @@ describe("ProfileScreen", () => {
     it("renders role=alert with syncError and Retry Sync button without masking error as syncing", () => {
       const retrySync = vi.fn();
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({
             isSynced: false,
             syncError: new Error("Cloud connection timed out"),
@@ -130,7 +140,7 @@ describe("ProfileScreen", () => {
           })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       const alert = screen.getByRole("alert");
@@ -163,11 +173,11 @@ describe("ProfileScreen", () => {
       const handleResetSystem = vi.fn(() => deferred.promise);
 
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({ handleResetSystem })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       fireEvent.click(screen.getByRole("button", { name: "RESET SYSTEM" }));
@@ -222,11 +232,11 @@ describe("ProfileScreen", () => {
         .mockResolvedValueOnce(undefined);
 
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({ handleResetSystem })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       fireEvent.click(screen.getByRole("button", { name: "RESET SYSTEM" }));
@@ -259,13 +269,13 @@ describe("ProfileScreen", () => {
       // 1) Direct null-profile render safety
       expect(() =>
         render(
-          <AppContext.Provider
+          <ProfileProviders
             value={createContextValue({
               userData: { profile: null, plan: null, history: [] },
             })}
           >
             <ProfileScreen />
-          </AppContext.Provider>
+          </ProfileProviders>
         )
       ).not.toThrow();
 
@@ -287,9 +297,9 @@ describe("ProfileScreen", () => {
 
       const baseContext = createContextValue({ handleResetSystem });
       const { rerender } = render(
-        <AppContext.Provider value={baseContext}>
+        <ProfileProviders value={baseContext}>
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       fireEvent.click(screen.getByRole("button", { name: "RESET SYSTEM" }));
@@ -303,7 +313,7 @@ describe("ProfileScreen", () => {
       // Simulate optimistic resetProgram setting userData.profile & plan to null while App pins ProfileScreen
       expect(() =>
         rerender(
-          <AppContext.Provider
+          <ProfileProviders
             value={{
               ...baseContext,
               userData: {
@@ -314,7 +324,7 @@ describe("ProfileScreen", () => {
             }}
           >
             <ProfileScreen />
-          </AppContext.Provider>
+          </ProfileProviders>
         )
       ).not.toThrow();
 
@@ -332,9 +342,9 @@ describe("ProfileScreen", () => {
       });
 
       rerender(
-        <AppContext.Provider value={baseContext}>
+        <ProfileProviders value={baseContext}>
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       const alert = await within(
@@ -375,11 +385,11 @@ describe("ProfileScreen", () => {
       });
 
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({ clearStorage, deleteAll })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       expect(
@@ -431,11 +441,11 @@ describe("ProfileScreen", () => {
       localStorage.setItem("theme", "dark");
 
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({ clearStorage, deleteAll })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       fireEvent.click(screen.getByRole("button", { name: "LOGOUT" }));
@@ -477,9 +487,9 @@ describe("ProfileScreen", () => {
 
       try {
         render(
-          <AppContext.Provider value={createContextValue({ clearStorage })}>
+          <ProfileProviders value={createContextValue({ clearStorage })}>
             <ProfileScreen />
-          </AppContext.Provider>
+          </ProfileProviders>
         );
 
         fireEvent.click(screen.getByRole("button", { name: "LOGOUT" }));
@@ -523,7 +533,7 @@ describe("ProfileScreen", () => {
       ({ value }) => {
         const base = createContextValue();
         render(
-          <AppContext.Provider
+          <ProfileProviders
             value={createContextValue({
               userData: {
                 ...base.userData,
@@ -536,7 +546,7 @@ describe("ProfileScreen", () => {
             })}
           >
             <ProfileScreen />
-          </AppContext.Provider>
+          </ProfileProviders>
         );
 
         expect(screen.getByText("No exclusions requested")).toBeTruthy();
@@ -551,7 +561,7 @@ describe("ProfileScreen", () => {
     it("displays trimmed non-empty string exclusions and priorities", () => {
       const base = createContextValue();
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({
             userData: {
               ...base.userData,
@@ -564,7 +574,7 @@ describe("ProfileScreen", () => {
           })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       const exclusionsItem = screen.getByText("Exclusions: knee pain");
@@ -578,7 +588,7 @@ describe("ProfileScreen", () => {
     it("displays joined legacy non-empty array exclusions and priorities", () => {
       const base = createContextValue();
       render(
-        <AppContext.Provider
+        <ProfileProviders
           value={createContextValue({
             userData: {
               ...base.userData,
@@ -591,7 +601,7 @@ describe("ProfileScreen", () => {
           })}
         >
           <ProfileScreen />
-        </AppContext.Provider>
+        </ProfileProviders>
       );
 
       expect(screen.getByText("Exclusions: knee pain, shoulder")).toBeTruthy();

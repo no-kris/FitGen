@@ -6,16 +6,17 @@ import { CheckCircle2, Loader2, Notebook, PlusCircle } from "lucide-react";
 import FeedbackModal from "../workout/FeedbackModal";
 import DayDetailModal from "../workout/DayDetailModal";
 import { useWorkout } from "../../hooks/useWorkout";
-import { useAppContext } from "../../context/AppContext";
+import { useAuthContext } from "../../context/AuthContext";
+import { useDataContext } from "../../context/DataContext";
 
 export default function PlanDashboard() {
+  const { user } = useAuthContext();
   const {
-    user,
     userData,
     isSynced = true,
     syncError = null,
     retrySync,
-  } = useAppContext();
+  } = useDataContext();
   const { plan, history } = userData;
   const {
     handleGenerateNextWeek,

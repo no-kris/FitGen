@@ -12,20 +12,21 @@ import Modal from "../ui/Modal";
 import TextInput from "../ui/TextInput";
 import DeleteAccountModal from "../../features/auth/DeleteAccountModal";
 import { useAuth } from "../../hooks/useAuth";
-import { useAppContext } from "../../context/AppContext";
+import { useAuthContext } from "../../context/AuthContext";
+import { useDataContext } from "../../context/DataContext";
 import normalizeProfileText from "../../utils/normalizeProfileText";
 
 export default function ProfileScreen() {
+  const { user } = useAuthContext();
   const {
     userData,
     handleResetSystem: onResetSystem,
-    user,
     clearStorage,
     deleteAll,
     isSynced = true,
     syncError = null,
     retrySync,
-  } = useAppContext();
+  } = useDataContext();
   const profile = userData.profile;
   const { handleLogout, handleDeleteAccount } = useAuth({
     user,

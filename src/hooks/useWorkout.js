@@ -2,7 +2,9 @@ import { useRef } from "react";
 import generateNextWeekPlan from "../utils/generateNextWeekPlan";
 import parseSetsCount from "../utils/parseSetsCount";
 import { activeWorkoutStore } from "../services/storage/activeWorkoutStore";
-import { useAppContext } from "../context/AppContext";
+import { useAuthContext } from "../context/AuthContext";
+import { useDataContext } from "../context/DataContext";
+import { VIEWS } from "../views";
 
 const SYNC_PENDING_ERROR =
   "Still syncing your data from the cloud. Please try again in a moment.";
@@ -39,8 +41,8 @@ function syncSavedLogsWithDay(savedLogs, day) {
 }
 
 export function useWorkout() {
+  const { user } = useAuthContext();
   const {
-    user,
     status,
     isSynced,
     syncError,
@@ -52,7 +54,7 @@ export function useWorkout() {
     addWorkout,
     setView,
     setActiveWorkout,
-  } = useAppContext();
+  } = useDataContext();
   const plan = ctxPlan !== undefined ? ctxPlan : userData?.plan ?? null;
   const profile = ctxProfile !== undefined ? ctxProfile : userData?.profile ?? null;
   const workouts = ctxWorkouts !== undefined ? ctxWorkouts : userData?.history ?? [];
@@ -91,7 +93,7 @@ export function useWorkout() {
     };
 
     await updatePlan(newWeekPlan);
-    setView("plan");
+    setView(VIEWS.PLAN);
     return newWeekPlan;
   };
 
@@ -143,7 +145,7 @@ export function useWorkout() {
     const saved = activeWorkoutStore.load();
     if (!saved) {
       setActiveWorkout(day);
-      setView("active");
+      setView(VIEWS.ACTIVE);
       return { status: "started" };
     }
 
@@ -154,7 +156,7 @@ export function useWorkout() {
         ...(syncedLogs ? { logs: syncedLogs } : {}),
         elapsed: saved.elapsed,
       });
-      setView("active");
+      setView(VIEWS.ACTIVE);
       return { status: "resumed" };
     }
 
@@ -203,14 +205,14 @@ export function useWorkout() {
       ...(syncedLogs ? { logs: syncedLogs } : {}),
       elapsed: pausedWorkout.elapsed ?? 0,
     });
-    setView("active");
+    setView(VIEWS.ACTIVE);
     return true;
   };
 
   const handleDiscardAndStartWorkout = (day) => {
     activeWorkoutStore.clear();
     setActiveWorkout(day);
-    setView("active");
+    setView(VIEWS.ACTIVE);
   };
 
   const handleFinishWorkout = async (log) => {
@@ -239,7 +241,7 @@ export function useWorkout() {
 
       activeWorkoutStore.clear();
       setActiveWorkout(null);
-      setView("logs");
+      setView(VIEWS.LOGS);
       return savedEntry;
     } finally {
       isFinishingRef.current = false;

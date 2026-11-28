@@ -9,7 +9,8 @@ import {
   act,
   cleanup,
 } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import { DataContext } from "../../context/DataContext";
 
 import PlanDashboard from "./PlanDashboard";
 
@@ -136,8 +137,11 @@ function renderDashboard({
   const setView = vi.fn();
   const setActiveWorkout = vi.fn();
 
-  const buildContext = (overrides = {}) => ({
+  const buildAuthContext = (overrides = {}) => ({
     user: "user" in overrides ? overrides.user : user,
+  });
+
+  const buildDataContext = (overrides = {}) => ({
     isSynced: "isSynced" in overrides ? overrides.isSynced : isSynced,
     syncError: "syncError" in overrides ? overrides.syncError : syncError,
     retrySync: "retrySync" in overrides ? overrides.retrySync : retrySync,
@@ -152,16 +156,20 @@ function renderDashboard({
   });
 
   const view = render(
-    <AppContext.Provider value={buildContext()}>
-      <PlanDashboard />
-    </AppContext.Provider>
+    <AuthContext.Provider value={buildAuthContext()}>
+      <DataContext.Provider value={buildDataContext()}>
+        <PlanDashboard />
+      </DataContext.Provider>
+    </AuthContext.Provider>
   );
 
   const rerenderDashboard = (overrides = {}) => {
     view.rerender(
-      <AppContext.Provider value={buildContext(overrides)}>
-        <PlanDashboard />
-      </AppContext.Provider>
+      <AuthContext.Provider value={buildAuthContext(overrides)}>
+        <DataContext.Provider value={buildDataContext(overrides)}>
+          <PlanDashboard />
+        </DataContext.Provider>
+      </AuthContext.Provider>
     );
   };
 
@@ -203,20 +211,21 @@ function StatefulDashboardHarness({
   };
 
   return (
-    <AppContext.Provider
-      value={{
-        user,
-        isSynced,
-        syncError,
-        retrySync,
-        userData,
-        updatePlan,
-        setView: vi.fn(),
-        setActiveWorkout: vi.fn(),
-      }}
-    >
-      <PlanDashboard />
-    </AppContext.Provider>
+    <AuthContext.Provider value={{ user }}>
+      <DataContext.Provider
+        value={{
+          isSynced,
+          syncError,
+          retrySync,
+          userData,
+          updatePlan,
+          setView: vi.fn(),
+          setActiveWorkout: vi.fn(),
+        }}
+      >
+        <PlanDashboard />
+      </DataContext.Provider>
+    </AuthContext.Provider>
   );
 }
 

@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-26
+updated: 2026-11-28
 source: observed
 ---
 
@@ -93,11 +93,11 @@ function that consumes plan data.
 
 ## State and data flow
 
-- One provider in `App.jsx`; `useAppContext()` MUST keep throwing outside it.
+- Split providers in `App.jsx`: outer `AuthContext.Provider` (`useAuthContext()`) and inner `DataContext.Provider` (`useDataContext()`), each memoized with `useMemo` and throwing when consumed outside its provider.
 - Canonical user shape: `{ profile, plan, history }`.
 - Screens read context and call handlers. Shape surgery on `userData` belongs in a
   hook or in `App.jsx`, never in a leaf component.
-- Register screens in one place; do not add another `view ===` branch.
+- Register screens in `src/views.js` (`VIEWS`, `VIEW_REGISTRY`, `getViewConfig`); do not add another `view ===` branch.
 - Guard Firestore writes on `user` (authenticated non-anonymous user required), and `await` or
   `.catch()` every new write so failures surface.
 - `localStorage` mirrors the cloud; it is not a second source of truth, and it is

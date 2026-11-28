@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { DataContext } from "../../context/DataContext";
+import { VIEWS } from "../../views";
 import Layout from "./Layout";
 
 describe("Layout", () => {
@@ -13,15 +14,15 @@ describe("Layout", () => {
     cleanup();
   });
 
-  it("renders child content and bottom navigation when view is plan", () => {
+  it("renders child content and bottom navigation when view is plan (DataContext only)", () => {
     const setView = vi.fn();
 
     render(
-      <AppContext.Provider value={{ view: "plan", setView }}>
+      <DataContext.Provider value={{ view: VIEWS.PLAN, setView }}>
         <Layout>
           <div>Dashboard Content</div>
         </Layout>
-      </AppContext.Provider>
+      </DataContext.Provider>
     );
 
     expect(screen.getByText("Dashboard Content")).toBeTruthy();
@@ -34,16 +35,16 @@ describe("Layout", () => {
     expect(profileButton).toBeTruthy();
 
     fireEvent.click(logsButton);
-    expect(setView).toHaveBeenCalledWith("logs");
+    expect(setView).toHaveBeenCalledWith(VIEWS.LOGS);
   });
 
   it("does not render any SYNC button or banner prompt", () => {
     render(
-      <AppContext.Provider value={{ view: "plan", setView: vi.fn() }}>
+      <DataContext.Provider value={{ view: VIEWS.PLAN, setView: vi.fn() }}>
         <Layout>
           <div>Dashboard Content</div>
         </Layout>
-      </AppContext.Provider>
+      </DataContext.Provider>
     );
 
     expect(screen.queryByRole("button", { name: "SYNC" })).toBeNull();
@@ -51,19 +52,25 @@ describe("Layout", () => {
     expect(screen.getAllByRole("button")).toHaveLength(3);
   });
 
-  it("hides bottom navigation when view is active", () => {
-    render(
-      <AppContext.Provider value={{ view: "active", setView: vi.fn() }}>
+  it.each([
+    { label: "active", view: VIEWS.ACTIVE },
+    { label: "welcome", view: VIEWS.WELCOME },
+    { label: "unknown fallback", view: "nonexistent" },
+    { label: "prototype key fallback", view: "toString" },
+  ])("hides bottom navigation when view is $label", ({ view }) => {
+    const { container } = render(
+      <DataContext.Provider value={{ view, setView: vi.fn() }}>
         <Layout>
-          <div>Active Workout Content</div>
+          <div>Screen Content</div>
         </Layout>
-      </AppContext.Provider>
+      </DataContext.Provider>
     );
 
-    expect(screen.getByText("Active Workout Content")).toBeTruthy();
+    expect(screen.getByText("Screen Content")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "PLAN" })).toBeNull();
     expect(screen.queryByRole("button", { name: "LOGS" })).toBeNull();
     expect(screen.queryByRole("button", { name: "PROFILE" })).toBeNull();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(container.querySelector(".content-area.has-nav")).toBeNull();
   });
 });

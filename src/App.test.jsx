@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, act, cleanup } from "@testing-library/react";
-import { useAppContext } from "./context/AppContext";
+import { useAuthContext } from "./context/AuthContext";
+import { useDataContext } from "./context/DataContext";
+import { VIEWS } from "./views";
 
 const authMocks = vi.hoisted(() => ({
   subscribeToAuthChanges: vi.fn(),
@@ -27,13 +29,53 @@ const firestoreServiceMock = vi.hoisted(() => ({
 }));
 
 const contextStore = vi.hoisted(() => ({
+  auth: null,
+  data: null,
   value: null,
 }));
 
-function ContextCapture({ label, children = null }) {
-  const ctx = useAppContext();
+const probeStats = vi.hoisted(() => ({
+  authRenders: 0,
+  dataRenders: 0,
+  lastAuthValue: null,
+  lastDataValue: null,
+}));
+
+function resetTestStores() {
+  contextStore.auth = null;
+  contextStore.data = null;
+  contextStore.value = null;
+  probeStats.authRenders = 0;
+  probeStats.dataRenders = 0;
+  probeStats.lastAuthValue = null;
+  probeStats.lastDataValue = null;
+}
+
+const AuthOnlyProbe = memo(function AuthOnlyProbe() {
+  const auth = useAuthContext();
   useEffect(() => {
-    contextStore.value = ctx;
+    probeStats.authRenders += 1;
+    probeStats.lastAuthValue = auth;
+  });
+  return null;
+});
+
+const DataOnlyProbe = memo(function DataOnlyProbe() {
+  const data = useDataContext();
+  useEffect(() => {
+    probeStats.dataRenders += 1;
+    probeStats.lastDataValue = data;
+  });
+  return null;
+});
+
+function ContextCapture({ label, children = null }) {
+  const auth = useAuthContext();
+  const data = useDataContext();
+  useEffect(() => {
+    contextStore.auth = auth;
+    contextStore.data = data;
+    contextStore.value = { ...auth, ...data };
   });
   return <div>{children ?? label}</div>;
 }
@@ -57,7 +99,13 @@ vi.mock("./features/onboarding/WelcomeScreen", () => ({
 
 vi.mock("./components/layout/Layout", () => ({
   default: function MockLayout({ children }) {
-    return <ContextCapture label="Layout">{children}</ContextCapture>;
+    return (
+      <section aria-label="Layout Chrome">
+        <AuthOnlyProbe />
+        <DataOnlyProbe />
+        <ContextCapture label="Layout">{children}</ContextCapture>
+      </section>
+    );
   },
 }));
 
@@ -214,7 +262,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     localStorage.clear();
     vi.resetAllMocks();
     authCallbacks.listener = null;
-    contextStore.value = null;
+    resetTestStores();
     subs = createSubscriptionHarness();
     authMocks.subscribeToAuthChanges.mockImplementation((cb) => {
       authCallbacks.listener = cb;
@@ -926,7 +974,7 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
     localStorage.clear();
     vi.resetAllMocks();
     authCallbacks.listener = null;
-    contextStore.value = null;
+    resetTestStores();
     subs = createSubscriptionHarness();
     authMocks.logout.mockResolvedValue(undefined);
     authMocks.subscribeToAuthChanges.mockImplementation((cb) => {
@@ -939,10 +987,15 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
     cleanup();
   });
 
-  it("exposes the exact 25 AppContext keys (unified data layer without setUserData)", () => {
+  it("exposes strictly disjoint 4-key AuthContext and 21-key DataContext without setUserData", () => {
     render(<App />);
 
-    expect(Object.keys(contextStore.value).sort()).toEqual([
+    const authKeys = Object.keys(contextStore.auth).sort();
+    const dataKeys = Object.keys(contextStore.data).sort();
+    const overlap = authKeys.filter((key) => dataKeys.includes(key));
+
+    expect(authKeys).toEqual(["setShowAuth", "setUser", "showAuth", "user"]);
+    expect(dataKeys).toEqual([
       "activeWorkout",
       "addWorkout",
       "clearStorage",
@@ -957,19 +1010,17 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
       "retrySync",
       "savePlan",
       "setActiveWorkout",
-      "setShowAuth",
-      "setUser",
       "setView",
-      "showAuth",
       "status",
       "syncError",
       "updatePlan",
-      "user",
       "userData",
       "view",
       "workouts",
     ]);
-    expect(contextStore.value.setUserData).toBeUndefined();
+    expect(overlap).toEqual([]);
+    expect(contextStore.auth.setUserData).toBeUndefined();
+    expect(contextStore.data.setUserData).toBeUndefined();
   });
 
   it("clears userData, activeWorkout, all active workout localStorage keys, and sets view to welcome on null auth transition", async () => {
@@ -1051,4 +1102,200 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
     expect(firestoreServiceMock.getUserData).not.toHaveBeenCalled();
     expect(firestoreServiceMock.getWorkouts).not.toHaveBeenCalled();
   });
+});
+
+describe("App context memoization, re-render isolation, and declarative view registry", () => {
+  let subs;
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.resetAllMocks();
+    authCallbacks.listener = null;
+    resetTestStores();
+    subs = createSubscriptionHarness();
+    authMocks.logout.mockResolvedValue(undefined);
+    authMocks.subscribeToAuthChanges.mockImplementation((cb) => {
+      authCallbacks.listener = cb;
+      return vi.fn();
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("isolates AuthContext and DataContext provider references and prevents cross-context re-renders", async () => {
+    render(<App />);
+
+    await act(async () => {
+      authCallbacks.listener({ uid: "user-iso", isAnonymous: false });
+    });
+
+    subs.emitInitial(
+      {
+        plan: { programName: "PPL", weeks: [] },
+        profile: { goal: "strength" },
+      },
+      []
+    );
+
+    expect(screen.getByLabelText("Layout Chrome")).toBeTruthy();
+    expect(probeStats.authRenders).toBeGreaterThan(0);
+    expect(probeStats.dataRenders).toBeGreaterThan(0);
+
+    // 1) Toggling showAuth updates AuthContext only; DataContext ref and render count stay unchanged
+    const authRendersBeforeShowAuth = probeStats.authRenders;
+    const dataRendersBeforeShowAuth = probeStats.dataRenders;
+    const authRefBeforeShowAuth = probeStats.lastAuthValue;
+    const dataRefBeforeShowAuth = probeStats.lastDataValue;
+
+    act(() => {
+      contextStore.auth.setShowAuth(true);
+    });
+
+    expect(probeStats.authRenders).toBeGreaterThan(authRendersBeforeShowAuth);
+    expect(probeStats.lastAuthValue).not.toBe(authRefBeforeShowAuth);
+    expect(probeStats.lastAuthValue.showAuth).toBe(true);
+    expect(probeStats.dataRenders).toBe(dataRendersBeforeShowAuth);
+    expect(probeStats.lastDataValue).toBe(dataRefBeforeShowAuth);
+
+    const authRendersOpen = probeStats.authRenders;
+    const authRefOpen = probeStats.lastAuthValue;
+    act(() => {
+      contextStore.auth.setShowAuth(false);
+    });
+
+    expect(probeStats.authRenders).toBeGreaterThan(authRendersOpen);
+    expect(probeStats.lastAuthValue).not.toBe(authRefOpen);
+    expect(probeStats.lastAuthValue.showAuth).toBe(false);
+    expect(probeStats.dataRenders).toBe(dataRendersBeforeShowAuth);
+    expect(probeStats.lastDataValue).toBe(dataRefBeforeShowAuth);
+
+    // 2) Data/view/snapshot mutations update DataContext only; AuthContext ref and render count stay unchanged
+    const authRendersBeforeData = probeStats.authRenders;
+    const authRefBeforeData = probeStats.lastAuthValue;
+
+    const dataRendersBeforeView = probeStats.dataRenders;
+    const dataRefBeforeView = probeStats.lastDataValue;
+    act(() => {
+      contextStore.data.setView(VIEWS.LOGS);
+    });
+    expect(probeStats.dataRenders).toBeGreaterThan(dataRendersBeforeView);
+    expect(probeStats.lastDataValue).not.toBe(dataRefBeforeView);
+    expect(probeStats.authRenders).toBe(authRendersBeforeData);
+    expect(probeStats.lastAuthValue).toBe(authRefBeforeData);
+
+    const dataRendersBeforeActive = probeStats.dataRenders;
+    const dataRefBeforeActive = probeStats.lastDataValue;
+    act(() => {
+      contextStore.data.setActiveWorkout({ weekNumber: 1, dayName: "Monday" });
+    });
+    expect(probeStats.dataRenders).toBeGreaterThan(dataRendersBeforeActive);
+    expect(probeStats.lastDataValue).not.toBe(dataRefBeforeActive);
+    expect(probeStats.authRenders).toBe(authRendersBeforeData);
+    expect(probeStats.lastAuthValue).toBe(authRefBeforeData);
+
+    const dataRendersBeforeSnap = probeStats.dataRenders;
+    const dataRefBeforeSnap = probeStats.lastDataValue;
+    subs.emitUser({
+      plan: { programName: "Updated Remote Plan", weeks: [] },
+      profile: { goal: "hypertrophy" },
+    });
+    expect(probeStats.dataRenders).toBeGreaterThan(dataRendersBeforeSnap);
+    expect(probeStats.lastDataValue).not.toBe(dataRefBeforeSnap);
+    expect(probeStats.authRenders).toBe(authRendersBeforeData);
+    expect(probeStats.lastAuthValue).toBe(authRefBeforeData);
+  });
+
+  it("renders all five registry views with expected Layout chrome, wrapper class, and activeWorkout guard", async () => {
+    render(<App />);
+
+    // Welcome view: full-screen without Layout
+    expect(screen.getByText("Welcome Harness")).toBeTruthy();
+    expect(screen.queryByLabelText("Layout Chrome")).toBeNull();
+
+    await act(async () => {
+      authCallbacks.listener({ uid: "user-views", isAnonymous: false });
+    });
+
+    subs.emitInitial(
+      {
+        plan: { programName: "PPL", weeks: [] },
+        profile: { goal: "strength" },
+      },
+      []
+    );
+
+    // Plan view: inside Layout, no .view-container wrapper
+    expect(screen.getByLabelText("Layout Chrome")).toBeTruthy();
+    const planEl = screen.getByText("Plan View");
+    expect(planEl).toBeTruthy();
+    expect(planEl.closest(".view-container")).toBeNull();
+
+    // Logs view: inside Layout and wrapped in .view-container
+    act(() => {
+      contextStore.data.setView(VIEWS.LOGS);
+    });
+    const logsEl = screen.getByText("Logs View");
+    expect(logsEl).toBeTruthy();
+    expect(logsEl.closest(".view-container")).not.toBeNull();
+
+    // Profile view with plan: ProfileScreen inside .view-container
+    act(() => {
+      contextStore.data.setView(VIEWS.PROFILE);
+    });
+    const profileEl = screen.getByText("Profile View");
+    expect(profileEl).toBeTruthy();
+    expect(profileEl.closest(".view-container")).not.toBeNull();
+
+    // Profile view without plan: ProfileSetupForm inside .view-container
+    subs.emitUser({ plan: null, profile: null });
+    const setupEl = screen.getByText("Profile Setup View");
+    expect(setupEl).toBeTruthy();
+    expect(setupEl.closest(".view-container")).not.toBeNull();
+
+    // Active view without activeWorkout: stays in Layout with no ActiveWorkout mounted
+    act(() => {
+      contextStore.data.setView(VIEWS.ACTIVE);
+    });
+    expect(screen.getByLabelText("Layout Chrome")).toBeTruthy();
+    expect(screen.queryByText("Active View")).toBeNull();
+
+    // Active view with activeWorkout: mounts ActiveWorkout inside Layout without .view-container
+    act(() => {
+      contextStore.data.setActiveWorkout({ weekNumber: 1, dayName: "Monday" });
+    });
+    const activeEl = screen.getByText("Active View");
+    expect(activeEl).toBeTruthy();
+    expect(activeEl.closest(".view-container")).toBeNull();
+  });
+
+  it.each(["nonexistent", "toString"])(
+    "falls back to WelcomeScreen without Layout when view is invalid key %j",
+    async (invalidView) => {
+      render(<App />);
+
+      await act(async () => {
+        authCallbacks.listener({ uid: "user-fallback", isAnonymous: false });
+      });
+
+      subs.emitInitial(
+        {
+          plan: { programName: "PPL", weeks: [] },
+          profile: { goal: "strength" },
+        },
+        []
+      );
+      expect(screen.getByText("Plan View")).toBeTruthy();
+
+      expect(() => {
+        act(() => {
+          contextStore.data.setView(invalidView);
+        });
+      }).not.toThrow();
+
+      expect(screen.getByText("Welcome Harness")).toBeTruthy();
+      expect(screen.queryByLabelText("Layout Chrome")).toBeNull();
+    }
+  );
 });

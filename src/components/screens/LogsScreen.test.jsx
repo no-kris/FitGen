@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { AppContext } from "../../context/AppContext";
+import { DataContext } from "../../context/DataContext";
 import LogsScreen from "./LogsScreen";
 
 function renderLogsScreen(history) {
   return render(
-    <AppContext.Provider
+    <DataContext.Provider
       value={{
+        workouts: history,
         userData: {
           profile: null,
           plan: null,
@@ -16,7 +17,7 @@ function renderLogsScreen(history) {
       }}
     >
       <LogsScreen />
-    </AppContext.Provider>
+    </DataContext.Provider>
   );
 }
 
@@ -153,5 +154,31 @@ describe("LogsScreen", () => {
     fireEvent.click(detailButtons[0]);
     expect(screen.getByText("Back Squat")).toBeTruthy();
     expect(screen.queryByText("Push-up")).toBeNull();
+  });
+
+  it("renders using DataContext workouts directly without AuthContext or userData", () => {
+    render(
+      <DataContext.Provider
+        value={{
+          workouts: [
+            {
+              id: "direct-1",
+              weekNumber: 1,
+              dayNumber: 1,
+              dayName: "Tuesday",
+              focus: "Upper",
+              duration: 1800,
+              completedAt: "2026-11-25T10:00:00.000Z",
+              logs: [],
+            },
+          ],
+        }}
+      >
+        <LogsScreen />
+      </DataContext.Provider>
+    );
+
+    expect(screen.getByText("Tuesday")).toBeTruthy();
+    expect(screen.getByText("Upper")).toBeTruthy();
   });
 });

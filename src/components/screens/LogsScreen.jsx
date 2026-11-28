@@ -1,11 +1,11 @@
 import { useState } from "react";
 import Button from "../ui/Button";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useDataContext } from "../../context/DataContext";
 
 export default function LogsScreen() {
-  const { userData } = useAppContext();
-  const history = userData.history;
+  const { workouts, userData } = useDataContext();
+  const history = workouts ?? userData?.history ?? [];
   const [expandedKey, setExpandedKey] = useState(null);
 
   return (

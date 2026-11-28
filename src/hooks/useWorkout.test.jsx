@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, cleanup } from "@testing-library/react";
-import { AppContext } from "../context/AppContext";
+import { AuthContext } from "../context/AuthContext";
+import { DataContext } from "../context/DataContext";
 
 const generateNextWeekPlanMock = vi.hoisted(() => vi.fn());
 
@@ -105,8 +106,10 @@ function renderUseWorkout(overrides = {}) {
   const setView = vi.fn();
   const setActiveWorkout = vi.fn();
 
-  const contextValue = {
+  const authContextValue = {
     user: "user" in overrides ? overrides.user : { uid: "user-1" },
+  };
+  const dataContextValue = {
     ...("status" in overrides ? { status: overrides.status } : {}),
     isSynced: "isSynced" in overrides ? overrides.isSynced : true,
     syncError: "syncError" in overrides ? overrides.syncError : null,
@@ -123,7 +126,11 @@ function renderUseWorkout(overrides = {}) {
   };
 
   const wrapper = ({ children }) => (
-    <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>
+    <AuthContext.Provider value={authContextValue}>
+      <DataContext.Provider value={dataContextValue}>
+        {children}
+      </DataContext.Provider>
+    </AuthContext.Provider>
   );
 
   const hook = renderHook(() => useWorkout(), { wrapper });
@@ -402,7 +409,7 @@ describe("useWorkout", () => {
       expect(setView).toHaveBeenCalledWith("plan");
     });
 
-    it("resolves first-class plan, profile, and workouts from AppContext when userData is omitted", async () => {
+    it("resolves first-class plan, profile, and workouts from DataContext when userData is omitted", async () => {
       const directPlan = makePlan();
       const directProfile = { goal: "powerlifting" };
       const directWorkouts = [{ id: "w-1" }];
