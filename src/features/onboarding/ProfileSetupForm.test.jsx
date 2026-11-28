@@ -422,4 +422,103 @@ describe("ProfileSetupForm", () => {
       expect(generateInitialPlanMock).not.toHaveBeenCalled();
     });
   });
+
+  describe("declarative step progression and interactive form fields (Phase 6 Group 2 AC-5)", () => {
+    it("displays all 8 exact step titles and STEP counters from Step 1 through Step 8", () => {
+      renderSetupForm();
+
+      const expectedTitles = [
+        "TARGET OBJECTIVE",
+        "EXPERIENCE",
+        "SCHEDULE",
+        "EQUIPMENT",
+        "DURATION",
+        "WEEKS",
+        "CONSTRAINTS/INJURIES (optional)",
+        "PRIORITIES/FOCUS (optional)",
+      ];
+
+      expectedTitles.forEach((title, idx) => {
+        const stepNumber = idx + 1;
+        expect(screen.getByText(`STEP ${stepNumber}/8`)).toBeTruthy();
+        expect(
+          screen.getByRole("heading", { level: 3, name: title })
+        ).toBeTruthy();
+
+        if (stepNumber < expectedTitles.length) {
+          fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        }
+      });
+    });
+
+    it("updates formData across Steps 1-8 and submits the updated profile on Step 8", async () => {
+      const mockPlan = { programName: "Custom Strength Plan", weeks: [] };
+      generateInitialPlanMock.mockResolvedValueOnce(mockPlan);
+      const { contextValue } = renderSetupForm();
+
+      // Step 1: goal
+      fireEvent.click(screen.getByRole("button", { name: "GAIN STRENGTH" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 2: level
+      fireEvent.click(screen.getByRole("button", { name: "ADVANCED" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 3: schedule (add Tuesday, remove Friday)
+      fireEvent.click(screen.getByRole("button", { name: "TUESDAY" }));
+      fireEvent.click(screen.getByRole("button", { name: "FRIDAY" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 4: equipment
+      fireEvent.click(screen.getByRole("button", { name: "BODYWEIGHT" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 5: duration slider
+      fireEvent.change(screen.getByRole("slider"), {
+        target: { value: "45" },
+      });
+      expect(screen.getByText("45 min")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 6: weeks slider
+      fireEvent.change(screen.getByRole("slider"), {
+        target: { value: "10" },
+      });
+      expect(screen.getByText("10 weeks")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 7: exclusions
+      fireEvent.change(screen.getByLabelText("Constraints"), {
+        target: { value: "shoulder impingement" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 8: priorities
+      fireEvent.change(screen.getByLabelText("Priorities"), {
+        target: { value: "upper back" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "INITIATE PLAN" }));
+
+      await waitFor(() => {
+        expect(contextValue.handleSavePlan).toHaveBeenCalledTimes(1);
+      });
+
+      const expectedFormData = {
+        goal: "gain strength",
+        level: "advanced",
+        selectedDays: ["Monday", "Wednesday", "Tuesday"],
+        equipment: "bodyweight",
+        duration: 45,
+        weeks: 10,
+        exclusions: "shoulder impingement",
+        priorities: "upper back",
+      };
+
+      expect(generateInitialPlanMock).toHaveBeenCalledWith(expectedFormData);
+      expect(contextValue.handleSavePlan).toHaveBeenCalledWith(
+        mockPlan,
+        expectedFormData
+      );
+    });
+  });
 });

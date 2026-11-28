@@ -1,8 +1,12 @@
-import { useRef, useState } from "react";
-import renderStep from "./helpers/renderStep";
+import { createElement, useRef, useState } from "react";
 import { Loader2, Settings } from "lucide-react";
 import Button from "../../components/ui/Button";
-import handleNextStep from "./helpers/handleNextStep";
+import {
+  TOTAL_STEPS,
+  getStepConfig,
+  validateStep,
+  advanceStep,
+} from "./helpers/onboardingSteps";
 import generateInitialPlan from "../../utils/generateInitialPlan";
 import { useAuthContext } from "../../context/AuthContext";
 import { useDataContext } from "../../context/DataContext";
@@ -16,7 +20,6 @@ export default function ProfileSetupForm() {
     retrySync,
   } = useDataContext();
   const [step, setStep] = useState(1);
-  const totalSteps = 8;
   const [formData, setFormData] = useState({
     goal: "build muscle",
     level: "beginner",
@@ -36,6 +39,8 @@ export default function ProfileSetupForm() {
   const errorEntries = Object.entries(errors).filter(([, value]) =>
     Boolean(value)
   );
+  const activeStep = getStepConfig(step);
+  const stepProps = activeStep.getProps(formData, setFormData);
 
   const handleGenerate = async () => {
     if (isGeneratingRef.current || isSyncPending || isSyncFailed) {
@@ -58,10 +63,15 @@ export default function ProfileSetupForm() {
   };
 
   const handleClickNext = () => {
-    if (step === totalSteps) {
+    if (step === TOTAL_STEPS) {
+      const stepErrors = validateStep(step, formData);
+      if (Object.values(stepErrors).some(Boolean)) {
+        setErrors(stepErrors);
+        return;
+      }
       handleGenerate();
     } else {
-      handleNextStep(step, totalSteps, setStep, formData, setErrors);
+      advanceStep(step, formData, setStep, setErrors);
     }
   };
 
@@ -81,7 +91,7 @@ export default function ProfileSetupForm() {
           <h1 className="text-2xl font-bold">Setup</h1>
         </div>
         <p className="text-lg text-primary uppercase">
-          STEP {step}/{totalSteps}
+          STEP {step}/{TOTAL_STEPS}
         </p>
       </div>
       {isSyncFailed && (
@@ -118,7 +128,15 @@ export default function ProfileSetupForm() {
           ))}
         </div>
       )}
-      {renderStep(step, setFormData, formData)}
+      <div className="card">
+        <h3 className="text-primary mb-4 text-xl font-bold border-b border-color pb-2 uppercase">
+          {activeStep.title}
+        </h3>
+        {createElement(activeStep.component, {
+          ...stepProps,
+          key: activeStep.id,
+        })}
+      </div>
       <div className="flex gap-4 mt-4">
         <Button
           onClick={handleBack}
@@ -130,7 +148,7 @@ export default function ProfileSetupForm() {
           onClick={handleClickNext}
           disabled={
             isGenerating ||
-            (step === totalSteps && (isSyncPending || isSyncFailed))
+            (step === TOTAL_STEPS && (isSyncPending || isSyncFailed))
           }
           aria-busy={isGenerating}
           className="button btn-primary text-xl font-bold w-full p-4"
@@ -144,7 +162,7 @@ export default function ProfileSetupForm() {
                 />
                 Generating...
               </span>
-            ) : step === totalSteps ? (
+            ) : step === TOTAL_STEPS ? (
               errors.error ? (
                 "Retry"
               ) : (

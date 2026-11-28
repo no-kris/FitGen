@@ -1,40 +1,46 @@
-import Button from "../components/ui/Button";
+import Button from "../../components/ui/Button";
 
-const handleModeChange = (mode, setMode) => {
+export default function AuthModeSwitch({ mode, onModeChange }) {
   if (mode === "login") {
     return (
       <>
         <Button
-          onClick={() => setMode("signup")}
+          type="button"
+          onClick={() => onModeChange("signup")}
           text="CREATE ACCOUNT"
           className="text-primary"
         />
         <Button
-          onClick={() => setMode("reset")}
+          type="button"
+          onClick={() => onModeChange("reset")}
           text="FORGOT PASS?"
           className="text-primary"
         />
       </>
     );
   }
+
   if (mode === "signup") {
     return (
       <Button
-        onClick={() => setMode("login")}
+        type="button"
+        onClick={() => onModeChange("login")}
         text="ALREADY HAVE AN ACCOUNT?"
         className="text-primary"
       />
     );
   }
+
   if (mode === "reset") {
     return (
       <Button
-        onClick={() => setMode("login")}
+        type="button"
+        onClick={() => onModeChange("login")}
         text="BACK TO LOGIN"
         className="text-primary"
       />
     );
   }
-};
 
-export default handleModeChange;
+  return null;
+}

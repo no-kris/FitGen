@@ -61,7 +61,7 @@ function that consumes plan data.
 ## Naming
 
 - Components `PascalCase.jsx`; everything else `camelCase.js`.
-- `.jsx` only when the module returns JSX (see `onboarding/helpers/renderStep.jsx`).
+- `.jsx` only when the module returns JSX (use plain `.js` for non-JSX config/context modules like `src/views.js` and `onboardingSteps.js`).
 - One component per file, `export default function Name(...)`.
 - Hooks: named export, `export function useThing()`.
 - Services: named export of an object, `export const xService = { ... }`.

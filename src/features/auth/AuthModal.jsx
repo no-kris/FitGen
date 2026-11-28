@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Button from "../../components/ui/Button";
 import TextInput from "../../components/ui/TextInput";
-import handleModeChange from "../../utils/handleModeChange";
+import AuthModeSwitch from "./AuthModeSwitch";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 
@@ -93,7 +93,7 @@ export default function AuthModal({ onClose }) {
         )}
       </div>
       <div className="flex items-center justify-between mt-2 text-xs font-bold">
-        {handleModeChange(mode, setMode)}
+        <AuthModeSwitch mode={mode} onModeChange={setMode} />
       </div>
       <Button
         onClick={handleSubmit}
