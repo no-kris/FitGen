@@ -1,19 +1,19 @@
 ---
 status: active
-updated: 2026-11-28
+updated: 2026-11-27
 source: observed
 ---
 
 # Coding Standards - fit-gen-v2
 
-Rules for writing code in this repo, written to be followed during the refactor.
+Rules for writing code in this repo.
 `MUST` = required; `SHOULD` = deviate only with a reason in the PR description.
 
 ## Definition of Done
 
 A change is done when all of these hold:
 
-- `npx eslint src api` exits 0
+- `npx eslint src api tests` exits 0
 - `npm run build` succeeds
 - `npm test` exits 0 (see `testing.md`)
 - No new instances of the debt listed at the bottom
@@ -22,7 +22,7 @@ A change is done when all of these hold:
 
 ## Stack
 
-React 19 + Vite 7 in plain JavaScript (`.js` / `.jsx`, no TypeScript). Firebase 12
+React 19 + Vite 7 in plain JavaScript (`.js` / `.jsx`, no TypeScript yet). Firebase 12
 (auth + Firestore), Capacitor 8 (mobile), `lucide-react` (icons), EmailJS. Vercel
 edge functions in `api/`. Vitest + React Testing Library for tests. No router, no Tailwind, no path aliases.
 
@@ -37,16 +37,15 @@ edge functions in `api/`. Vitest + React Testing Library for tests. No router, n
 | `src/hooks` | stateful logic, one hook per file |
 | `src/services` | external boundaries (`firebase/`, `api/`, `storage/`) |
 | `src/utils` | pure functions, no React |
-| `src/context` | context creation + guard hook |
+| `src/context` | context creation + guard hook (`AuthContext`, `DataContext`, `ToastContext`) |
 | `api/` | deployable endpoints only; shared helpers prefixed `_` |
+| `tests/api/` | Vitest suites for `api/` endpoints and helpers (kept outside `api/` so Vercel never deploys them) |
 
 New behavior goes under `features/`. `components/ui` MUST stay domain-agnostic.
 
 ## Domain contract
 
-`src/types.js` holds the canonical shapes as JSDoc typedefs: `Profile`, `Plan`,
-`Week`, `Day`, `Exercise`, `WorkoutLog`, `UserData`. It is the contract for every
-function that consumes plan data.
+Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) and `localStorage` (`fitgen:active:v1`) are the contract for every module that consumes plan, profile, or workout data (until dedicated type definitions land in `src/types/`).
 
 - Field names are canonical: `duration`, `selectedDays`, `weeks`, `exclusions`,
   `priorities`, `weeks[].schedule[].exercises`. No aliases or synonyms - a
@@ -94,8 +93,8 @@ function that consumes plan data.
 ## State and data flow
 
 - Split providers in `App.jsx`: `<ToastProvider>` (`useToastContext()`) wraps outer `AuthContext.Provider` (`useAuthContext()`) and inner `DataContext.Provider` (`useDataContext()`), each memoized with `useMemo` and throwing when consumed outside its provider.
-- Canonical user shape: `{ profile, plan, history }`.
-- Screens read context and call handlers. Shape surgery on `userData` belongs in a
+- Canonical `DataContext` fields: `profile`, `plan`, `workouts`, `status` (`"loading" | "ready" | "error"`), and `error` (prefer these over legacy `userData` / `isSynced` / `syncError` aliases in new or updated code).
+- Screens read context and call handlers. Shape surgery on user data belongs in a
   hook or in `App.jsx`, never in a leaf component.
 - Register screens in `src/views.js` (`VIEWS`, `VIEW_REGISTRY`, `getViewConfig`); do not add another `view ===` branch.
 - Guard Firestore writes on `user` (authenticated non-anonymous user required), and `await` or
@@ -114,12 +113,12 @@ function that consumes plan data.
 
 - Global CSS only: `main.jsx` imports `css/index.css`, which `@import`s `utils.css`
   and `animations.css`. Components MUST NOT import CSS.
-- Utilities live in `utils.css`; component classes (`.card`, `.button`, `.input`,
-  `.view-container`) live in `index.css`. Add a class rather than an inline style.
-- Colors, radii and spacing come from the `:root` variables. No hardcoded hex values.
+- Utilities and `:root` design tokens live in `utils.css`; component classes (`.card`, `.button`, `.input`,
+  `.view-container`, `.toast`) live in `index.css`. Add a class rather than an inline style.
+- Colors, radii and spacing come from the `:root` variables in `utils.css`. No hardcoded hex values.
 - `html { font-size: 62.5% }`, so **1rem = 10px**; `.text-base` is 10px.
 - Utility names look like Tailwind but the values are not Tailwind's. Read
-  `utils.css`; do not paste classes that do not exist (`text-red-500`, `md:flex`).
+  `utils.css` and `design-system.md`; do not paste classes that do not exist (`text-red-500`, `md:flex`).
 - Do not add Tailwind: its class names would collide with this layer.
 
 ## API boundary

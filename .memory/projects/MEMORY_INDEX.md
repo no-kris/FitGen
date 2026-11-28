@@ -8,14 +8,16 @@ task needs. Entries are newest first within each section.
 1. `.memory/SCOPE.md` - the rules for this memory
 2. this file - what exists
 3. `.memory/knowledge/coding-standards.md` - before touching code
-4. `.memory/knowledge/testing.md` - before adding or changing tests
+4. `.memory/knowledge/design-system.md` - before designing or styling UI
+5. `.memory/knowledge/testing.md` - before adding or changing tests
 
 ## Knowledge
 
 | Path | Covers | Status | Updated |
 | --- | --- | --- | --- |
-| `knowledge/coding-standards.md` | Style, domain contract, Definition of Done, refactor protocol | active | 2026-11-19 |
-| `knowledge/testing.md` | Runner, layout, required cases, isolation, CI | active | 2026-11-19 |
+| `knowledge/coding-standards.md` | Style, domain contract, Definition of Done, refactor protocol | active | 2026-11-27 |
+| `knowledge/design-system.md` | CSS tokens, typography scale, utility/component classes, Capacitor safe areas | active | 2026-11-27 |
+| `knowledge/testing.md` | Runner, layout, lean suites, required cases, isolation, CI | active | 2026-11-27 |
 
 ## Projects
 

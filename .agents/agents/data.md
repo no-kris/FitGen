@@ -34,12 +34,12 @@ You design Firebase and persistence layer changes. You read the code and existin
 
 ## Specification Deliverable
 
-Read the phase objective in `REFACTOR_PLAN.md` and write `docs/orchestrator-runs/<run-id>/spec.md` with:
+Read the task objective from `orchestrator` (and only the specific plan section it cites, if any) and write `docs/orchestrator-runs/<run-id>/spec.md` with:
 
-1. Exact file paths to create or change.
-2. Exact data models, collection schemas, and field types.
-3. Distinct UX/state handling for **loading/pending** vs. **failed (`error` / `syncError` with retry)** whenever async or sync-guarded flows are involved, so errors are never masked by a loading state.
-4. Strict acceptance criteria that can be asserted in Vitest tests.
+1. Exact file paths to create or change (favor small, single-purpose modules over monoliths).
+2. Exact data models, collection schemas, and field types — keep designs simple and proportional to a single-user fitness app (prefer straightforward awaited or serialized writes over complex multi-slice concurrency unless explicitly requested).
+3. Distinct UX/state handling for **loading/pending** vs. **failed (`error` with retry)** whenever async or sync-guarded flows are involved, so errors are never masked by a loading state.
+4. Concise, behavioral acceptance criteria that can be asserted cleanly in Vitest without coupling tests to private implementation details.
 
 ## Handoff
 

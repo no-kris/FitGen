@@ -1,3 +1,9 @@
+---
+status: active
+updated: 2026-11-27
+source: observed
+---
+
 # Design Standards & System
 
 Design system and visual styling standards for `fit-gen-v2`. All styles are implemented
@@ -89,6 +95,7 @@ Defined in `src/css/utils.css`:
      - `.view-container`: View wrapper
      - `.alert-error`: Inline error banner
      - `.rest-timer-overlay`: Timer overlay
+     - `.toast-container`, `.toast`, `.toast-info`, `.toast-success`, `.toast-error`, `.toast-message`, `.toast-dismiss`: Transient toast notifications (respects `prefers-reduced-motion`)
 
 ---
 

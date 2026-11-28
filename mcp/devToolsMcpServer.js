@@ -5,7 +5,7 @@
  * Exposes fixed, allowlisted commands via execFile (no shell interpolation):
  *   - run_tests:       npm test (full suite or validated *.test.{js,jsx} files)
  *   - git_hash_object: git hash-object <validated workspace paths>
- *   - run_lint:        npx eslint src api | npx eslint scripts (never --fix)
+ *   - run_lint:        npx eslint src api tests | npx eslint scripts (never --fix)
  *   - run_build:       npm run build
  *   - git_status_diff: read-only git status --short | diff --stat | diff | rev-parse
  *
@@ -89,7 +89,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "run_lint",
     description:
-      "Run read-only ESLint (`npx eslint src api` or `npx eslint scripts`) without `--fix`.",
+      "Run read-only ESLint (`npx eslint src api tests` or `npx eslint scripts`) without `--fix`.",
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -103,7 +103,7 @@ export const TOOL_DEFINITIONS = [
           type: "string",
           enum: ["src_api", "scripts"],
           default: "src_api",
-          description: "Allowlisted lint target: `src_api` (`src api`) or `scripts` (`scripts`).",
+          description: "Allowlisted lint target: `src_api` (`src api tests`) or `scripts` (`scripts`).",
         },
       },
       additionalProperties: false,
@@ -397,7 +397,7 @@ export async function executeTool(
         if (target !== "src_api" && target !== "scripts") {
           return toolResult('`target` must be "src_api" or "scripts".', true);
         }
-        const eslintTargets = target === "scripts" ? ["scripts"] : ["src", "api"];
+        const eslintTargets = target === "scripts" ? ["scripts"] : ["src", "api", "tests"];
         const result = await execFn("npx", ["eslint", ...eslintTargets], workspaceRoot);
         return toolResult(
           formatCommandResult(`npx eslint ${eslintTargets.join(" ")}`, result),

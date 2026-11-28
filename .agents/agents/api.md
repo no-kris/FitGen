@@ -34,11 +34,12 @@ You design backend and Vercel edge functions (`api/*`). You read existing endpoi
 
 ## Specification Deliverable
 
-Read the phase objective in `REFACTOR_PLAN.md` and write `docs/orchestrator-runs/<run-id>/spec.md` with:
+Read the task objective from `orchestrator` (and only the specific plan section it cites, if any) and write `docs/orchestrator-runs/<run-id>/spec.md` with:
 
 1. Endpoint routes, HTTP methods, and query/body schemas.
 2. Error response shapes, status codes, and rate limits.
-3. Testable acceptance criteria for edge handlers.
+3. Focused, single-purpose module boundaries (keep designs simple and proportional to a single-user fitness app; avoid speculative abstractions or duplicated client/server helpers).
+4. Testable acceptance criteria for edge handlers (targeting tests under `tests/api/`, never non-`_` `*.test.*` files directly in `api/`).
 
 ## Handoff
 

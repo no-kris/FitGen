@@ -34,11 +34,11 @@ You design business logic and domain calculations. You read existing domain modu
 
 ## Specification Deliverable
 
-Read the phase objective in `REFACTOR_PLAN.md` and write `docs/orchestrator-runs/<run-id>/spec.md` with:
+Read the task objective from `orchestrator` (and only the specific plan section it cites, if any) and write `docs/orchestrator-runs/<run-id>/spec.md` with:
 
 1. Exact functions, inputs, outputs, and edge cases.
-2. Canonical mathematical formulas and validation constraints.
-3. Strict acceptance criteria that can be tested in isolation.
+2. Canonical mathematical formulas, state transitions, and validation constraints (keep designs simple, pure, and proportional to a single-user fitness app; avoid speculative abstractions).
+3. Concise, testable acceptance criteria that can be verified in isolation.
 
 ## Handoff
 

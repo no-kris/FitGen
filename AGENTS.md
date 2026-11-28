@@ -6,7 +6,7 @@ React 19 + Vite 7 single-page app in plain JavaScript (no TypeScript), with Verc
 
 - **Dev server:** `npm run dev -- --host 0.0.0.0` (port 5173; `--host` is required to reach it from the host)
 - **Build:** `npm run build`
-- **Lint:** `npx eslint src api` — this is the meaningful check, and it must exit 0
+- **Lint:** `npx eslint src api tests` — this is the meaningful check, and it must exit 0
 - **Tests:** `npm test` (Vitest)
 
 ## Rules
@@ -42,7 +42,7 @@ open: <who must act next, or "none">
 These apply to the agent the user talks to directly, not to subagents.
 
 - Do not implement multi-file or multi-step work inline. Launch the `orchestrator` subagent and let it run the designers, `implementer`, `styler`, `tester`, `verifier`, and `reviewer`, and request approval before committing. Handle only small, single-file changes yourself.
-- For delegated work, read nothing: the orchestrator's messages carry the approval request at the approval gate and the verdict at the end. Do not read `REFACTOR_PLAN.md`, product code, agent files, or run artifacts; the orchestrator and its workers own that context.
+- For delegated work, read nothing: the orchestrator's messages carry the approval request at the approval gate and the verdict at the end. Do not read plan docs (`REFACTOR_PLAN.md`, `MODULARIZATION_TS_PLAN.md`), product code, agent files, or run artifacts; the orchestrator and its workers own that context.
 - When the orchestrator returns `needs-approval`, share the spec path (as a clickable link) and a brief summary with the user — do not output or paste the full contents of `spec.md` — and end your turn. Do not resume it and do not make the change yourself until the user replies with `APPROVED: <spec path>`.
 - Keep out-of-band repo edits (e.g., `AGENTS.md` or docs) committed before launching `orchestrator` or deferred until the run completes so Stage 8/10 diff audits stay clean.
 - If you are already the orchestrator, delegate directly; never launch another orchestrator.

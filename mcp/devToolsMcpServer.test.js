@@ -149,7 +149,7 @@ describe("devToolsMcpServer tool execution", () => {
     const execFn = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
 
     await executeTool("run_lint", {}, { execFn });
-    expect(execFn).toHaveBeenLastCalledWith("npx", ["eslint", "src", "api"], DEFAULT_WORKSPACE_ROOT);
+    expect(execFn).toHaveBeenLastCalledWith("npx", ["eslint", "src", "api", "tests"], DEFAULT_WORKSPACE_ROOT);
 
     await executeTool("run_lint", { target: "scripts" }, { execFn });
     expect(execFn).toHaveBeenLastCalledWith("npx", ["eslint", "scripts"], DEFAULT_WORKSPACE_ROOT);

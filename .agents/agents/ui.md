@@ -34,10 +34,10 @@ You design UI and component structure. You read existing components and write th
 
 ## Specification Deliverable
 
-Read the phase objective in `REFACTOR_PLAN.md` and write `docs/orchestrator-runs/<run-id>/spec.md` with:
+Read the task objective from `orchestrator` (and only the specific plan section it cites, if any) and write `docs/orchestrator-runs/<run-id>/spec.md` with:
 
-1. Component hierarchy, props signatures, and state management (including distinct UI states for **loading/pending** vs. **failed (`error` / `syncError` with retry)** on async or sync-guarded flows so errors are never masked by loading messages).
-2. Design tokens, CSS classes, and styles conforming to `.memory/knowledge/coding-standards.md` and `src/css/`.
+1. Component hierarchy, props signatures, and state management — keep components small (~150 LOC) and simple (use `useReducer` only when multiple fields change together on domain events; keep plain `useState` for independent toggles/inputs; ensure distinct UI states for **loading/pending** vs. **failed (`error` with retry)** on async or sync-guarded flows so errors are never masked by loading messages).
+2. Design tokens, CSS classes, and styles conforming to `.memory/knowledge/design-system.md`, `.memory/knowledge/coding-standards.md`, and `src/css/`.
 3. Accessibility and user interaction acceptance criteria.
 
 ## Handoff
