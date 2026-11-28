@@ -6,7 +6,7 @@ It builds on the completed [REFACTOR_PLAN.md](./REFACTOR_PLAN.md) codebase (**60
 
 | Phase | Goal | Status | Risk if skipped |
 |---|---|---|---|
-| 0 | Lightweight TypeScript foundation (`allowJs: true`) | Pending | Forced into a risky big-bang rewrite |
+| 0 | Lightweight TypeScript foundation (`allowJs: true`) | Done | Forced into a risky big-bang rewrite |
 | 1 | Core domain types & shared pure helpers (`src/types/`, `shared/`) | Pending | Data shapes stay implicit; parsers/normalizers stay duplicated across `src/` and `api/` |
 | 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Pending | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
 | 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Pending | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
@@ -33,12 +33,12 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 **Goal:** Enable TypeScript alongside existing JavaScript (`allowJs: true`) so every later phase can migrate file-by-file with zero disruption.
 
-- [ ] Install `typescript` and `typescript-eslint` (`@types/react` and `@types/react-dom` are already in `package.json`).
-- [ ] Add `tsconfig.json` targeting modern ES/Vite (`jsx: "react-jsx"`, `noEmit: true`, `allowJs: true`, `checkJs: false`, `strict: false` initially, `moduleResolution: "bundler"`).
-- [ ] Update `eslint.config.js` so `npx eslint src api tests` lints `.js`, `.jsx`, `.ts`, and `.tsx` cleanly.
-- [ ] Update `vitest.config.js` `test.include` to match `**/*.test.{js,jsx,ts,tsx}`.
-- [ ] Add `"typecheck": "tsc --noEmit"` to `package.json`.
-- [ ] Update `AGENTS.md`, `.memory/knowledge/coding-standards.md`, and (optionally) add a `run_typecheck` tool to `mcp/devToolsMcpServer.js` so subagents run `tsc --noEmit` alongside lint/tests/build.
+- [x] Install `typescript` and `typescript-eslint` (`@types/react` and `@types/react-dom` are already in `package.json`).
+- [x] Add `tsconfig.json` targeting modern ES/Vite (`jsx: "react-jsx"`, `noEmit: true`, `allowJs: true`, `checkJs: false`, `strict: false` initially, `moduleResolution: "bundler"`).
+- [x] Update `eslint.config.js` so `npx eslint src api tests` lints `.js`, `.jsx`, `.ts`, and `.tsx` cleanly.
+- [x] Update `vitest.config.js` `test.include` to match `**/*.test.{js,jsx,ts,tsx}`.
+- [x] Add `"typecheck": "tsc --noEmit"` to `package.json`.
+- [x] Update `AGENTS.md`, `.memory/knowledge/coding-standards.md`, and (optionally) add a `run_typecheck` tool to `mcp/devToolsMcpServer.js` so subagents run `tsc --noEmit` alongside lint/tests/build.
 
 **Done when:** `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` all pass on the existing JS codebase with zero behavioral changes.
 

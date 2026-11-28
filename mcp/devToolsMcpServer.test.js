@@ -33,12 +33,17 @@ describe("devToolsMcpServer path validation", () => {
     expect(() => validateWorkspacePath("", DEFAULT_WORKSPACE_ROOT)).toThrow();
   });
 
-  it("enforces *.test.{js,jsx} suffix for test paths", () => {
+  it("enforces *.test.{js,jsx,ts,tsx} suffix for test paths", () => {
     expect(validateTestFilePath("src/App.test.jsx", DEFAULT_WORKSPACE_ROOT)).toBe("src/App.test.jsx");
+    expect(validateTestFilePath("src/App.test.tsx", DEFAULT_WORKSPACE_ROOT)).toBe("src/App.test.tsx");
+    expect(validateTestFilePath("src/utils/formatTimer.test.ts", DEFAULT_WORKSPACE_ROOT)).toBe(
+      "src/utils/formatTimer.test.ts",
+    );
     expect(validateTestFilePath("scripts/cleanupAnonymousUsers.test.js", DEFAULT_WORKSPACE_ROOT)).toBe(
       "scripts/cleanupAnonymousUsers.test.js",
     );
     expect(() => validateTestFilePath("src/App.jsx", DEFAULT_WORKSPACE_ROOT)).toThrow(/\.test\.js/);
+    expect(() => validateTestFilePath("src/App.tsx", DEFAULT_WORKSPACE_ROOT)).toThrow(/\.test\.js/);
   });
 });
 
@@ -54,8 +59,8 @@ describe("devToolsMcpServer tool scoping", () => {
       allowedTools: ["run_tests", "git_hash_object"],
       allowedGitModes: ["status", "rev_parse"],
     });
-    expect(parseServerOptions(["--tools", "run_lint,run_build"])).toEqual({
-      allowedTools: ["run_lint", "run_build"],
+    expect(parseServerOptions(["--tools", "run_lint,run_typecheck,run_build"])).toEqual({
+      allowedTools: ["run_lint", "run_typecheck", "run_build"],
       allowedGitModes: null,
     });
 
@@ -156,6 +161,15 @@ describe("devToolsMcpServer tool execution", () => {
 
     const bad = await executeTool("run_lint", { target: "--fix" }, { execFn });
     expect(bad.isError).toBe(true);
+  });
+
+  it("runs npm run typecheck", async () => {
+    const execFn = vi.fn().mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
+    const res = await executeTool("run_typecheck", {}, { execFn });
+    expect(execFn).toHaveBeenCalledWith("npm", ["run", "typecheck"], DEFAULT_WORKSPACE_ROOT);
+    expect(res.isError).toBeUndefined();
+    expect(res.content[0].text).toContain("command: npm run typecheck");
+    expect(res.content[0].text).toContain("exitCode: 0");
   });
 
   it("runs npm run build", async () => {

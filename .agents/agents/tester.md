@@ -24,7 +24,7 @@ You own the test suite. You write the tests that prove the spec, and the reports
 ## Strict Tool & Permission Boundaries
 
 - **Edit permissions:** You may ONLY create or edit test files, test configuration, and test reports:
-  - Test files: `*.test.js`, `*.test.jsx`, `*.fixtures.js`, `src/test/*`, `tests/**/*`
+  - Test files: `*.test.js`, `*.test.jsx`, `*.test.ts`, `*.test.tsx`, `*.fixtures.js`, `*.fixtures.ts`, `src/test/*`, `tests/**/*`
   - Configuration: `vitest.config.js`, `package.json`, `.github/workflows/*`
   - Reports: `docs/orchestrator-runs/*/red-proof.md`, `docs/orchestrator-runs/*/green-report-round-*.md`
 - **Forbidden targets:**

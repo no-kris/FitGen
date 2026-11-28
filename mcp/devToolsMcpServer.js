@@ -3,9 +3,10 @@
  * Workspace-scoped, least-privilege stdio MCP server for fit-gen-v2 verification tools.
  *
  * Exposes fixed, allowlisted commands via execFile (no shell interpolation):
- *   - run_tests:       npm test (full suite or validated *.test.{js,jsx} files)
+ *   - run_tests:       npm test (full suite or validated *.test.{js,jsx,ts,tsx} files)
  *   - git_hash_object: git hash-object <validated workspace paths>
  *   - run_lint:        npx eslint src api tests | npx eslint scripts (never --fix)
+ *   - run_typecheck:   npm run typecheck (tsc --noEmit)
  *   - run_build:       npm run build
  *   - git_status_diff: read-only git status --short | diff --stat | diff | rev-parse
  *
@@ -42,7 +43,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "run_tests",
     description:
-      "Run the Vitest test suite (`npm test`) in the workspace, optionally scoped to specific relative `*.test.{js,jsx}` files.",
+      "Run the Vitest test suite (`npm test`) in the workspace, optionally scoped to specific relative `*.test.{js,jsx,ts,tsx}` files.",
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -56,7 +57,7 @@ export const TOOL_DEFINITIONS = [
           type: "array",
           items: { type: "string" },
           description:
-            "Optional list of workspace-relative test file paths (`*.test.js` or `*.test.jsx`). Omit to run the entire suite.",
+            "Optional list of workspace-relative test file paths (`*.test.js`, `*.test.jsx`, `*.test.ts`, or `*.test.tsx`). Omit to run the entire suite.",
         },
       },
       additionalProperties: false,
@@ -106,6 +107,21 @@ export const TOOL_DEFINITIONS = [
           description: "Allowlisted lint target: `src_api` (`src api tests`) or `scripts` (`scripts`).",
         },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "run_typecheck",
+    description: "Run read-only TypeScript typechecking (`npm run typecheck`) in the workspace.",
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {},
       additionalProperties: false,
     },
   },
@@ -283,12 +299,14 @@ export function validateWorkspacePath(inputPath, workspaceRoot = DEFAULT_WORKSPA
 }
 
 /**
- * Validates that `inputPath` is a workspace-relative Vitest test file (`*.test.js` / `*.test.jsx`).
+ * Validates that `inputPath` is a workspace-relative Vitest test file (`*.test.{js,jsx,ts,tsx}`).
  */
 export function validateTestFilePath(inputPath, workspaceRoot = DEFAULT_WORKSPACE_ROOT) {
   const rel = validateWorkspacePath(inputPath, workspaceRoot);
-  if (!/\.test\.jsx?$/.test(rel)) {
-    throw new Error(`Test path "${rel}" must end with .test.js or .test.jsx.`);
+  if (!/\.test\.[jt]sx?$/.test(rel)) {
+    throw new Error(
+      `Test path "${rel}" must end with .test.js, .test.jsx, .test.ts, or .test.tsx.`,
+    );
   }
   return rel;
 }
@@ -403,6 +421,11 @@ export async function executeTool(
           formatCommandResult(`npx eslint ${eslintTargets.join(" ")}`, result),
           false,
         );
+      }
+
+      case "run_typecheck": {
+        const result = await execFn("npm", ["run", "typecheck"], workspaceRoot);
+        return toolResult(formatCommandResult("npm run typecheck", result), false);
       }
 
       case "run_build": {

@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-27
+updated: 2026-11-28
 source: observed
 ---
 
@@ -14,6 +14,7 @@ Rules for writing code in this repo.
 A change is done when all of these hold:
 
 - `npx eslint src api tests` exits 0
+- `npm run typecheck` exits 0
 - `npm run build` succeeds
 - `npm test` exits 0 (see `testing.md`)
 - No new instances of the debt listed at the bottom
@@ -22,7 +23,7 @@ A change is done when all of these hold:
 
 ## Stack
 
-React 19 + Vite 7 in plain JavaScript (`.js` / `.jsx`, no TypeScript yet). Firebase 12
+React 19 + Vite 7 in JavaScript (`.js` / `.jsx`) with incremental lightweight TypeScript (`.ts` / `.tsx`, `allowJs: true`). Prefer plain `interface` and `type` definitions for domain data, props, and hook return values; avoid deep generics and over-typed mocks. Firebase 12
 (auth + Firestore), Capacitor 8 (mobile), `lucide-react` (icons), EmailJS. Vercel
 edge functions in `api/`. Vitest + React Testing Library for tests. No router, no Tailwind, no path aliases.
 
@@ -59,8 +60,8 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
 
 ## Naming
 
-- Components `PascalCase.jsx`; everything else `camelCase.js`.
-- `.jsx` only when the module returns JSX (use plain `.js` for non-JSX config/context modules like `src/views.js` and `onboardingSteps.js`).
+- Components `PascalCase.jsx` / `PascalCase.tsx`; everything else `camelCase.js` / `camelCase.ts`.
+- `.jsx` / `.tsx` only when the module returns JSX (use plain `.js` / `.ts` for non-JSX config/context modules like `src/views.js` and `onboardingSteps.js`).
 - One component per file, `export default function Name(...)`.
 - Hooks: named export, `export function useThing()`.
 - Services: named export of an object, `export const xService = { ... }`.
@@ -179,7 +180,7 @@ commit**, never mixed with a behavior change.
   shows a single intent.
 - Update the domain contract first when a refactor changes a shape.
 - Do not reformat or rename code outside the task.
-- Do not introduce TypeScript, a router, path aliases, a state library, or Tailwind
+- Do not introduce a router, path aliases, a state library, or Tailwind
   without an explicit decision.
 - Do not delete code you cannot explain; ask instead.
 - Never commit `.env`, keys, or build output.

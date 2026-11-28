@@ -1,12 +1,13 @@
 # fit-gen-v2
 
-React 19 + Vite 7 single-page app in plain JavaScript (no TypeScript), with Vercel edge functions in `api/`. Firebase for auth and Firestore, Capacitor for mobile.
+React 19 + Vite 7 single-page app in JavaScript with incremental lightweight TypeScript (`allowJs: true`), with Vercel edge functions in `api/`. Firebase for auth and Firestore, Capacitor for mobile.
 
 ## Commands
 
 - **Dev server:** `npm run dev -- --host 0.0.0.0` (port 5173; `--host` is required to reach it from the host)
 - **Build:** `npm run build`
 - **Lint:** `npx eslint src api tests` — this is the meaningful check, and it must exit 0
+- **Typecheck:** `npm run typecheck` (`tsc --noEmit`) — must exit 0
 - **Tests:** `npm test` (Vitest)
 
 ## Rules
@@ -50,9 +51,9 @@ These apply to the agent the user talks to directly, not to subagents.
 ## Subagents
 
 - The prompt you were given defines your role and what you may edit.
-- Only `implementer` edits product JavaScript code, only `styler` edits CSS and style classes, and only `tester` edits test code. `data`, `domain`, `ui`, and `api` design changes as specs; `verifier` and `reviewer` report.
+- Only `implementer` edits product JS/TS code, only `styler` edits CSS and style classes, and only `tester` edits test code. `data`, `domain`, `ui`, and `api` design changes as specs; `verifier` and `reviewer` report.
 - If you need a change you are not allowed to make, describe it in your `HANDOFF` block instead. Do not work around a denied edit with shell commands.
 - **MCP verification tools:** Each subagent receives its own least-privilege `fitgen-dev-tools-<role>` MCP server (via `inheritMcp: false` and scoped `--tools` / `--git-modes` flags). Prefer `call_mcp_tool` on your role's MCP server over `run_command` for your role's allowed checks. Argument shapes are documented inline in your agent file — call `call_mcp_tool` directly instead of reading schema files under `<appDataDir>/mcp/` unless a call returns a schema error.
 - **Turn-1 MCP warm-up (avoiding `inheritMcp: false` startup races):** Because each subagent starts its own stdio MCP server asynchronously, `call_mcp_tool` may not appear in your tool declarations on Turn 1. If it is absent on Turn 1, do **not** fall back to `run_command` or stop permanently — finish any file reads/edits you can do without MCP (or yield immediately if you need MCP first) and message `orchestrator` with `MCP_REFRESH_NEEDED` so it wakes you on Turn 2 with the connected server. Only fall back or stop `status: blocked` if `call_mcp_tool` is still unavailable on Turn 2.
-- **Command execution (fail-closed):** If a required gate or evidence command (`git hash-object`, `npm test`, `npx eslint`, `npm run build`, `git diff`) cannot run via MCP (after Turn-2 refresh) or shell, stop with `status: blocked` and report the exact error — never degrade silently by copying another role's hashes or substituting manual review.
+- **Command execution (fail-closed):** If a required gate or evidence command (`git hash-object`, `npm test`, `npx eslint`, `npm run typecheck`, `npm run build`, `git diff`) cannot run via MCP (after Turn-2 refresh) or shell, stop with `status: blocked` and report the exact error — never degrade silently by copying another role's hashes or substituting manual review.
 - Do not write to `.memory/`, whatever `SCOPE.md` says, unless your agent file allows it.

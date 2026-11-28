@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-27
+updated: 2026-11-28
 source: decided
 ---
 
@@ -13,15 +13,15 @@ source: decided
 
 - **Vitest 5** for everything, with **@testing-library/react** and **jsdom** installed. No Jest, no Enzyme, no snapshot testing.
 - `npm test` runs the suite once; `npm run test:watch` watches.
-- `vitest.config.js` includes `src/**/*.test.{js,jsx}`, `api/**/*.test.js`, `tests/**/*.test.{js,jsx}`, `mcp/**/*.test.js`, and `scripts/**/*.test.js` (never `ios/` or `android/`).
+- `vitest.config.js` includes `src/**/*.test.{js,jsx,ts,tsx}`, `api/**/*.test.{js,jsx,ts,tsx}`, `tests/**/*.test.{js,jsx,ts,tsx}`, `mcp/**/*.test.{js,jsx,ts,tsx}`, and `scripts/**/*.test.{js,jsx,ts,tsx}` (never `ios/` or `android/`).
 - Firestore rules tests use **@firebase/rules-unit-testing** with the emulator, behind `npm run test:rules` (when configured). They are the only tests that start a service.
 
 ## Layout
 
-- **Client & helper tests — colocate:** `parseRestSeconds.js` -> `parseRestSeconds.test.js`, `WorkoutCard.jsx` -> `WorkoutCard.test.jsx`. No `__tests__` directory.
+- **Client & helper tests — colocate:** `parseRestSeconds.js` -> `parseRestSeconds.test.js` (or `.ts` -> `.test.ts`), `WorkoutCard.jsx` -> `WorkoutCard.test.jsx` (or `.tsx` -> `.test.tsx`). No `__tests__` directory.
 - **API tests — place under `tests/api/`:** NEVER create a non-`_` `*.test.*` file directly inside `api/` (Vercel deploys non-`_` files in `api/` as serverless functions). Keep all API handler and helper tests under `tests/api/`.
 - `describe` names the unit, `it` names the behavior in plain language: `it("rounds a range up to the longer rest")`.
-- Shared fixtures live in a `*.fixtures.js` beside the tests that use them. Build them from compact factories, not copies of real plan data.
+- Shared fixtures live in a `*.fixtures.js` / `*.fixtures.ts` beside the tests that use them. Build them from compact factories, not copies of real plan data.
 
 ## Lean & proportional suites
 
@@ -74,7 +74,8 @@ source: decided
 When a GitHub Actions workflow is added, it must run on pull requests:
 
 1. `npx eslint src api tests`
-2. `npm test`
-3. `npm run build`
+2. `npm run typecheck`
+3. `npm test`
+4. `npm run build`
 
 Rules tests run in their own job because they need the Firebase emulator. A red job blocks the merge; there is no "known failing" allowance.
