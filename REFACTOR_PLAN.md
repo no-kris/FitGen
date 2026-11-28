@@ -10,8 +10,8 @@ This plan is split into seven phases. Each phase can ship on its own and leaves 
 | 3 | Fix smaller bugs | **Code done** (12 of 12 items landed: 2 in Phase 1, 3 in Group 1, 3 in Group 2, 2 in Group 3, 2 in Group 4; manual smoke checks pending) | Wrong plans, broken timers, unsafe account deletion |
 | 4 | One data layer | **Code done** (Groups 1–3 complete: `eaba70b`, `74b612a`, `f494c51`; live multi-device smoke check pending) | New features bring back the save bugs |
 | 5 | Move AI work to the server | **Done** (`555f86d`, `929af54`, `b050c2a`; live Upstash + Vercel Edge verified) | Prompt abuse, malformed plans |
-| 6 | Clean up the app shell | In progress (Groups 1–2 code done: `daf1548` + `AuthModeSwitch`/`onboardingSteps`; `Button`/`TextInput` `...rest` done earlier; Group 3 pending) | Slow re-renders, scattered logic |
-| 7 | Tests and tooling | In progress (Vitest + RTL + 40 suites / 755 tests across Phases 1–6 Group 2) | Things break again without anyone noticing |
+| 6 | Clean up the app shell | **Code done** (Groups 1–3 complete: `daf1548`, `c1bd80f`, Group 3 landed; manual UI/toast smoke check pending) | Slow re-renders, scattered logic |
+| 7 | Tests and tooling | In progress (Vitest + RTL + 43 suites / 790 tests across Phases 1–6) | Things break again without anyone noticing |
 
 ---
 
@@ -192,23 +192,25 @@ This plan is split into seven phases. Each phase can ship on its own and leaves 
 
 ---
 
-## Phase 6: Clean up the app shell — **In progress** (Groups 1–2 code done; Group 3 pending)
+## Phase 6: Clean up the app shell — **Code done** (Groups 1–3 complete; manual smoke check pending)
 
 **Goal:** Clearer structure and fewer unnecessary re-renders.
 
 - [x] Split `AppContext` into an `AuthContext` (user, auth actions) and a `DataContext` (from Phase 4). Wrap the values in `useMemo`. *(Group 1, `daf1548`: replaced `src/context/AppContext.jsx` with `src/context/AuthContext.js` + `src/context/DataContext.js`, strict guard hooks, stabilized `useCallback` handlers, and `useMemo`-wrapped provider values.)*
 - [x] Replace the `view` string with a tiny router, or keep the string but add a `views.js` map. *(Group 1, `daf1548`: added frozen, prototype-safe `src/views.js` with `VIEWS`, `DEFAULT_VIEW`, `VIEW_REGISTRY`, `isValidView`, and `getViewConfig`; removed all `view ===` JSX branches in `src/App.jsx` and magic view strings in `Layout.jsx`, `ActiveWorkout.jsx`, and `useWorkout.js`.)*
-- [x] Move `utils/handleModeChange.jsx` into `features/auth/` (it's a component). *(Group 2: replaced `src/utils/handleModeChange.jsx` with `src/features/auth/AuthModeSwitch.jsx` and updated `src/features/auth/AuthModal.jsx`.)*
-- [x] Turn `renderStep.jsx` into a config array of `{ title, component, validate }` and merge in `handleNextStep.js`. *(Group 2: replaced `renderStep.jsx` and `handleNextStep.js` with plain `.js` `src/features/onboarding/helpers/onboardingSteps.js` exporting frozen `ONBOARDING_STEPS`, `TOTAL_STEPS`, `getStepConfig`, `validateStep`, and `advanceStep`; updated `ProfileSetupForm.jsx`.)*
-- [ ] Replace `alert()` with a `Toast` component.
+- [x] Move `utils/handleModeChange.jsx` into `features/auth/` (it's a component). *(Group 2, `c1bd80f`: replaced `src/utils/handleModeChange.jsx` with `src/features/auth/AuthModeSwitch.jsx` and updated `src/features/auth/AuthModal.jsx`.)*
+- [x] Turn `renderStep.jsx` into a config array of `{ title, component, validate }` and merge in `handleNextStep.js`. *(Group 2, `c1bd80f`: replaced `renderStep.jsx` and `handleNextStep.js` with plain `.js` `src/features/onboarding/helpers/onboardingSteps.js` exporting frozen `ONBOARDING_STEPS`, `TOTAL_STEPS`, `getStepConfig`, `validateStep`, and `advanceStep`; updated `ProfileSetupForm.jsx`.)*
+- [x] Replace `alert()` with a `Toast` component. *(Group 3: added `ToastContext.js`, `Toast.jsx`, `ToastProvider.jsx`, and `.toast-*` / `@keyframes toastSlideIn` styles; wrapped `App.jsx` in `<ToastProvider>`; replaced the sole remaining `alert()` in `useAuth.js` via `AuthModal.jsx`.)*
 - [x] `Button` and `TextInput` prop forwarding: pass remaining props (`...rest`) through. *(`Button` `...rest` done in Phase 1; `TextInput` `...rest` done in Phase 3 Group 2.)*
-- [ ] Remove unused imports (`Settings` in ProfileScreen, `Weight` in ActiveWorkout, etc.). Fix the lint warnings. *(Also consider extracting the Reset Program modal from `ProfileScreen.jsx` during Phase 6 cleanup.)*
+- [x] Remove unused imports (`Settings` in ProfileScreen, `Weight` in ActiveWorkout, etc.). Fix the lint warnings. *(Group 3: extracted `src/features/profile/ResetProgramModal.jsx` from `ProfileScreen.jsx` and removed the 2 remaining unused imports — `Settings` in `ProfileScreen.jsx` and `Bot` in `FeedbackModal.jsx`; `ActiveWorkout.jsx` was already clean.)*
 
 **Group 1 verification (`daf1548`):** `npm test` (38/38 files, 729/729 tests), `npx eslint src api` (exit 0, 0 errors / 0 warnings), `npm run build` (exit 0, 1791 modules), 12/12 frozen suites `HOLD`, `src/context/AppContext.jsx` deleted with 0 remaining code references in `src/`. Run artifacts in `docs/orchestrator-runs/phase-6-group-1-context-split-and-view-registry-2026-11-27/`.
 
-**Group 2 verification:** `npm test` (40/40 files, 755/755 tests), `npx eslint src api` (exit 0, 0 errors / 0 warnings), `npm run build` (exit 0, 1790 modules), 4/4 frozen suites `HOLD`, 4 obsolete files deleted with 0 remaining legacy references in `src/`. Run artifacts in `docs/orchestrator-runs/phase-6-group-2-auth-mode-and-onboarding-steps-2026-11-28/`.
+**Group 2 verification (`c1bd80f`):** `npm test` (40/40 files, 755/755 tests), `npx eslint src api` (exit 0, 0 errors / 0 warnings), `npm run build` (exit 0, 1790 modules), 4/4 frozen suites `HOLD`, 4 obsolete files deleted with 0 remaining legacy references in `src/`. Run artifacts in `docs/orchestrator-runs/phase-6-group-2-auth-mode-and-onboarding-steps-2026-11-28/`.
 
-**Done when:** `npm run lint` passes with no warnings.
+**Group 3 verification:** `npm test` (43/43 files, 790/790 tests; `ProfileScreen.test.jsx` unmodified regression lock at 19/19), `npx eslint src api` (exit 0, 0 errors / 0 warnings), `npm run build` (exit 0, 1794 modules), 6/6 frozen suites `HOLD`, 0 remaining `alert()` calls in `src/`. Run artifacts in `docs/orchestrator-runs/phase-6-group-3-toast-reset-modal-and-lint-cleanup-2026-11-28/`.
+
+**Done when:** `npm run lint` passes with no warnings. *(Verified in code, tests, lint, and build; optional manual browser/mobile visual smoke check of Toast and Reset Program modal pending.)*
 
 ---
 
@@ -216,7 +218,7 @@ This plan is split into seven phases. Each phase can ship on its own and leaves 
 
 **Goal:** Keep the fixes from breaking again.
 
-- [x] Add Vitest and React Testing Library. *(Added with 40 test suites / 755 passing tests across Phases 1–6 Group 2, plus `scripts/**/*.test.js` and `mcp/**/*.test.js` in `vitest.config.js`.)*
+- [x] Add Vitest and React Testing Library. *(Added with 43 test suites / 790 passing tests across Phases 1–6, plus `scripts/**/*.test.js` and `mcp/**/*.test.js` in `vitest.config.js`.)*
 - [x] Write unit tests for `parseRestSeconds`, `extractJsonFromText`, `validatePlan`, `stripUndefined`, and the active-workout store's key logic. *(All 5 covered: `stripUndefined`, `activeWorkoutStore`, `parseRestSeconds` in Phases 1–3; `extractJsonFromText` and `validatePlan` in Phase 5 Group 1, `555f86d`.)*
 - [ ] Add Firestore rules tests with `@firebase/rules-unit-testing` and the emulator: the owner can read and write, other users and anonymous users can't.
 - [ ] Add a GitHub Action that runs lint, tests and build on each PR.

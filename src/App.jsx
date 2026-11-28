@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import Modal from "./components/ui/Modal";
+import ToastProvider from "./components/ui/ToastProvider";
 import AuthModal from "./features/auth/AuthModal";
 import Layout from "./components/layout/Layout";
 import { activeWorkoutStore } from "./services/storage/activeWorkoutStore";
@@ -182,25 +183,27 @@ function App() {
     );
 
   return (
-    <AuthContext.Provider value={authContextValue}>
-      <DataContext.Provider value={dataContextValue}>
-        <div className="app-container">
-          {activeViewConfig.useLayout ? (
-            <Layout>{renderedView}</Layout>
-          ) : (
-            renderedView
-          )}
-        </div>
+    <ToastProvider>
+      <AuthContext.Provider value={authContextValue}>
+        <DataContext.Provider value={dataContextValue}>
+          <div className="app-container">
+            {activeViewConfig.useLayout ? (
+              <Layout>{renderedView}</Layout>
+            ) : (
+              renderedView
+            )}
+          </div>
 
-        <Modal
-          isOpen={showAuth}
-          onClose={handleCloseAuth}
-          title="LOGIN OR SIGNUP"
-        >
-          <AuthModal onClose={handleCloseAuth} />
-        </Modal>
-      </DataContext.Provider>
-    </AuthContext.Provider>
+          <Modal
+            isOpen={showAuth}
+            onClose={handleCloseAuth}
+            title="LOGIN OR SIGNUP"
+          >
+            <AuthModal onClose={handleCloseAuth} />
+          </Modal>
+        </DataContext.Provider>
+      </AuthContext.Provider>
+    </ToastProvider>
   );
 }
 

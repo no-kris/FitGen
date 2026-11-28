@@ -1,6 +1,6 @@
 import Modal from "../../components/ui/Modal";
 import Button from "../../components/ui/Button";
-import { Bot, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import TextInput from "../../components/ui/TextInput";
 

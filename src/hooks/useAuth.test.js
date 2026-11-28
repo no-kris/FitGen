@@ -393,4 +393,71 @@ describe("useAuth", () => {
       expect(globalThis.alert).not.toHaveBeenCalled();
     });
   });
+
+  describe("handleSignUp", () => {
+    it("awaits signUp, sends welcome email, invokes showToast with success variant, and closes auth modal with zero alert() calls", async () => {
+      const callOrder = [];
+      authServiceMock.signUp.mockImplementationOnce(async () => {
+        callOrder.push("signUp");
+      });
+      emailServiceMock.mockImplementationOnce(() => {
+        callOrder.push("sendWelcomeMessage");
+      });
+      const showToast = vi.fn(() => callOrder.push("showToast"));
+      const setShowAuth = vi.fn(() => callOrder.push("setShowAuth"));
+
+      const { handleSignUp } = useAuth({ setShowAuth, showToast });
+      await handleSignUp({ email: "new@example.com", password: "secret" });
+
+      expect(authServiceMock.signUp).toHaveBeenCalledWith(
+        "new@example.com",
+        "secret"
+      );
+      expect(emailServiceMock).toHaveBeenCalledWith("new@example.com");
+      expect(showToast).toHaveBeenCalledTimes(1);
+      expect(showToast).toHaveBeenCalledWith({
+        message: "Account successfully created! Welcome email sent.",
+        variant: "success",
+      });
+      expect(setShowAuth).toHaveBeenCalledWith(false);
+      expect(callOrder).toEqual([
+        "signUp",
+        "sendWelcomeMessage",
+        "showToast",
+        "setShowAuth",
+      ]);
+      expect(globalThis.alert).not.toHaveBeenCalled();
+    });
+
+    it("resolves safely when showToast and setShowAuth are omitted with zero alert() calls", async () => {
+      authServiceMock.signUp.mockResolvedValueOnce(undefined);
+
+      const { handleSignUp } = useAuth();
+      await expect(
+        handleSignUp({ email: "solo@example.com", password: "secret" })
+      ).resolves.toBeUndefined();
+
+      expect(emailServiceMock).toHaveBeenCalledWith("solo@example.com");
+      expect(globalThis.alert).not.toHaveBeenCalled();
+    });
+
+    it("rejects with a clear error on signUp failure without calling welcome email, showToast, setShowAuth, or alert()", async () => {
+      const signUpError = new Error("auth/email-already-in-use");
+      authServiceMock.signUp.mockRejectedValueOnce(signUpError);
+      const showToast = vi.fn();
+      const setShowAuth = vi.fn();
+
+      const { handleSignUp } = useAuth({ setShowAuth, showToast });
+
+      await expect(
+        handleSignUp({ email: "dup@example.com", password: "secret" })
+      ).rejects.toThrow("Failed to Sign up. Try again.");
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Signup failed", signUpError);
+      expect(emailServiceMock).not.toHaveBeenCalled();
+      expect(showToast).not.toHaveBeenCalled();
+      expect(setShowAuth).not.toHaveBeenCalled();
+      expect(globalThis.alert).not.toHaveBeenCalled();
+    });
+  });
 });

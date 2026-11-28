@@ -30,10 +30,10 @@ edge functions in `api/`. Vitest + React Testing Library for tests. No router, n
 
 | Path | Holds |
 | --- | --- |
-| `src/components/ui` | domain-agnostic primitives (`Button`, `Modal`, `TextInput`) |
+| `src/components/ui` | domain-agnostic primitives (`Button`, `Modal`, `TextInput`, `Toast`, `ToastProvider`) |
 | `src/components/layout` | app chrome (`Layout`) |
 | `src/components/screens` | full-screen views wired to context |
-| `src/features/<domain>` | feature UI + `helpers/` (`workout`, `dashboard`, `onboarding`, `auth`) |
+| `src/features/<domain>` | feature UI + `helpers/` (`workout`, `dashboard`, `onboarding`, `auth`, `profile`) |
 | `src/hooks` | stateful logic, one hook per file |
 | `src/services` | external boundaries (`firebase/`, `api/`, `storage/`) |
 | `src/utils` | pure functions, no React |
@@ -93,7 +93,7 @@ function that consumes plan data.
 
 ## State and data flow
 
-- Split providers in `App.jsx`: outer `AuthContext.Provider` (`useAuthContext()`) and inner `DataContext.Provider` (`useDataContext()`), each memoized with `useMemo` and throwing when consumed outside its provider.
+- Split providers in `App.jsx`: `<ToastProvider>` (`useToastContext()`) wraps outer `AuthContext.Provider` (`useAuthContext()`) and inner `DataContext.Provider` (`useDataContext()`), each memoized with `useMemo` and throwing when consumed outside its provider.
 - Canonical user shape: `{ profile, plan, history }`.
 - Screens read context and call handlers. Shape surgery on `userData` belongs in a
   hook or in `App.jsx`, never in a leaf component.
@@ -154,7 +154,7 @@ function that consumes plan data.
 - Every async action exposes a pending state and disables its trigger. Follow the
   existing patterns: `isGenerating` in `ProfileSetupForm`, `isLoading` in
   `FeedbackModal`.
-- No `alert()` or `confirm()` in new code; render errors and confirmations inline.
+- No `alert()` or `confirm()` in new code; use `useToastContext()` (`Toast`) for transient feedback and render errors and confirmations inline or in `Modal`.
 - Services catch, log, and rethrow so callers can decide. Never swallow an error in
   an empty `catch`; if it is genuinely ignorable, comment why (see the `Haptics`
   call in `WorkoutCard`).
@@ -167,9 +167,7 @@ function that consumes plan data.
 
 ## Known debt (do not expand)
 
-Permitted today, never copied into new code: `alert()` in auth flows;
-`JSON.parse(JSON.stringify())` for deep copies; direct `localStorage` access; magic
-`view` strings; unvalidated model output; icon-only buttons without `aria-label`.
+Permitted today, never copied into new code: `JSON.parse(JSON.stringify())` for deep copies; remaining icon-only buttons without `aria-label`.
 
 If you touch a file containing one of these, fixing it is welcome **in its own
 commit**, never mixed with a behavior change.

@@ -4,10 +4,13 @@ import TextInput from "../../components/ui/TextInput";
 import AuthModeSwitch from "./AuthModeSwitch";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { useToastContext } from "../../context/ToastContext";
 
 export default function AuthModal({ onClose }) {
+  const { showToast } = useToastContext();
   const { handleSignUp, handleLogin, handleResetPassword } = useAuth({
     setShowAuth: onClose,
+    showToast,
   });
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
@@ -84,9 +87,11 @@ export default function AuthModal({ onClose }) {
                 placeholder="********"
               />
               <Button
+                type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="btn-show-password"
                 Icon={showPassword ? EyeOff : Eye}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               />
             </div>
           </>

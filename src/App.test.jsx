@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { memo, useEffect } from "react";
+import { memo, useContext, useEffect } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, act, cleanup } from "@testing-library/react";
 import { useAuthContext } from "./context/AuthContext";
@@ -41,6 +41,22 @@ const probeStats = vi.hoisted(() => ({
   lastDataValue: null,
 }));
 
+const toastProbe = vi.hoisted(() => ({
+  ToastContext: null,
+  actions: null,
+}));
+
+const TOAST_CONTEXT_PATH = "./context/ToastContext.js";
+
+async function loadToastContext() {
+  try {
+    const mod = await import(TOAST_CONTEXT_PATH);
+    return mod.ToastContext ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function resetTestStores() {
   contextStore.auth = null;
   contextStore.data = null;
@@ -49,6 +65,8 @@ function resetTestStores() {
   probeStats.dataRenders = 0;
   probeStats.lastAuthValue = null;
   probeStats.lastDataValue = null;
+  toastProbe.ToastContext = null;
+  toastProbe.actions = null;
 }
 
 const AuthOnlyProbe = memo(function AuthOnlyProbe() {
@@ -65,6 +83,14 @@ const DataOnlyProbe = memo(function DataOnlyProbe() {
   useEffect(() => {
     probeStats.dataRenders += 1;
     probeStats.lastDataValue = data;
+  });
+  return null;
+});
+
+const ToastCaptureProbe = memo(function ToastCaptureProbe({ toastContext }) {
+  const toast = useContext(toastContext);
+  useEffect(() => {
+    toastProbe.actions = toast;
   });
   return null;
 });
@@ -103,6 +129,9 @@ vi.mock("./components/layout/Layout", () => ({
       <section aria-label="Layout Chrome">
         <AuthOnlyProbe />
         <DataOnlyProbe />
+        {toastProbe.ToastContext && (
+          <ToastCaptureProbe toastContext={toastProbe.ToastContext} />
+        )}
         <ContextCapture label="Layout">{children}</ContextCapture>
       </section>
     );
@@ -1298,4 +1327,65 @@ describe("App context memoization, re-render isolation, and declarative view reg
       expect(screen.queryByLabelText("Layout Chrome")).toBeNull();
     }
   );
+
+  it("wraps App in ToastProvider and triggers showToast/dismissToast without re-rendering AuthOnlyProbe or DataOnlyProbe", async () => {
+    const ToastContext = await loadToastContext();
+    expect(ToastContext).not.toBeNull();
+    toastProbe.ToastContext = ToastContext;
+
+    render(<App />);
+
+    await act(async () => {
+      authCallbacks.listener({ uid: "user-toast-iso", isAnonymous: false });
+    });
+
+    subs.emitInitial(
+      {
+        plan: { programName: "PPL", weeks: [] },
+        profile: { goal: "strength" },
+      },
+      []
+    );
+
+    expect(screen.getByLabelText("Layout Chrome")).toBeTruthy();
+    expect(toastProbe.actions).not.toBeNull();
+    expect(Object.keys(toastProbe.actions).sort()).toEqual([
+      "clearToasts",
+      "dismissToast",
+      "showToast",
+    ]);
+
+    const authRendersBefore = probeStats.authRenders;
+    const dataRendersBefore = probeStats.dataRenders;
+    const authRefBefore = probeStats.lastAuthValue;
+    const dataRefBefore = probeStats.lastDataValue;
+
+    let toastId;
+    act(() => {
+      toastId = toastProbe.actions.showToast({
+        message: "Account successfully created! Welcome email sent.",
+        variant: "success",
+        duration: null,
+      });
+    });
+
+    expect(typeof toastId).toBe("string");
+    expect(screen.getByRole("status").textContent).toContain(
+      "Account successfully created! Welcome email sent."
+    );
+    expect(probeStats.authRenders).toBe(authRendersBefore);
+    expect(probeStats.dataRenders).toBe(dataRendersBefore);
+    expect(probeStats.lastAuthValue).toBe(authRefBefore);
+    expect(probeStats.lastDataValue).toBe(dataRefBefore);
+
+    act(() => {
+      toastProbe.actions.dismissToast(toastId);
+    });
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(probeStats.authRenders).toBe(authRendersBefore);
+    expect(probeStats.dataRenders).toBe(dataRendersBefore);
+    expect(probeStats.lastAuthValue).toBe(authRefBefore);
+    expect(probeStats.lastDataValue).toBe(dataRefBefore);
+  });
 });
