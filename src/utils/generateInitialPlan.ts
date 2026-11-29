@@ -1,9 +1,12 @@
 import { requestInitialPlan } from "../services/api/callModel";
+import type { GeneratePlanRequest, InitialPlanInput, WorkoutPlan } from "../types";
 import getUserToken from "./getUserToken";
 import normalizeProfileText from "./normalizeProfileText";
 
-const generateInitialPlan = async (formData) => {
-  const payload = {
+const generateInitialPlan = async (
+  formData: InitialPlanInput
+): Promise<WorkoutPlan> => {
+  const payload: GeneratePlanRequest = {
     goal: formData?.goal,
     level: formData?.level,
     selectedDays: formData?.selectedDays,

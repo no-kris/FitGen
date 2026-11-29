@@ -1,6 +1,6 @@
 import { auth } from "../services/firebase/firebaseHelper";
 
-export default async function getUserToken() {
+export default async function getUserToken(): Promise<string> {
   const currentUser = auth.currentUser;
   if (!currentUser) {
     throw new Error(

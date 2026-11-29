@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const requestInitialPlanMock = vi.hoisted(() => vi.fn());
@@ -94,7 +94,12 @@ describe("generateInitialPlan", () => {
   });
 
   it("contains zero prompt text in client source module", () => {
-    const source = readFileSync(new URL("./generateInitialPlan.js", import.meta.url), "utf8");
+    const tsUrl = new URL("./generateInitialPlan.ts", import.meta.url);
+    const jsUrl = new URL("./generateInitialPlan.js", import.meta.url);
+    expect(existsSync(tsUrl)).toBe(true);
+    expect(existsSync(jsUrl)).toBe(false);
+
+    const source = readFileSync(tsUrl, "utf8");
     for (const forbidden of [
       "You are an expert fitness coach",
       "DOUBLE-CHECK Exclusions",

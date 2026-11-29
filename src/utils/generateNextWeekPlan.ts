@@ -1,15 +1,27 @@
 import { requestNextWeekPlan } from "../services/api/callModel";
+import type {
+  GenerateWeekRequest,
+  NextWeekPlanResult,
+  UserProfile,
+  WorkoutLogEntry,
+  WorkoutPlan,
+} from "../types";
 import getUserToken from "./getUserToken";
 import normalizeProfileText from "./normalizeProfileText";
 
-const generateNextWeekPlan = async (profile, plan, history, feedback) => {
+const generateNextWeekPlan = async (
+  profile: UserProfile | null | undefined,
+  plan: WorkoutPlan | null | undefined,
+  history?: WorkoutLogEntry[] | null,
+  feedback?: string | null
+): Promise<NextWeekPlanResult> => {
   if (!Array.isArray(plan?.weeks) || plan.weeks.length === 0) {
     throw new Error("Cannot generate next week without an existing plan");
   }
 
   const lastWeek = plan.weeks[plan.weeks.length - 1];
 
-  const payload = {
+  const payload: GenerateWeekRequest = {
     profile: {
       goal: profile?.goal,
       level: profile?.level,
@@ -42,7 +54,10 @@ const generateNextWeekPlan = async (profile, plan, history, feedback) => {
   };
 
   const token = await getUserToken();
-  const result = await requestNextWeekPlan(payload, token);
+  const result = (await requestNextWeekPlan(
+    payload,
+    token
+  )) as NextWeekPlanResult | null | undefined;
 
   if (result && Array.isArray(result.weeks) && result.weeks.length > 0) {
     return result;
