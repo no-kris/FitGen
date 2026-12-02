@@ -72,9 +72,10 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 - [x] Convert `src/services/storage/activeWorkoutStore.js`, `src/services/firebase/authServices.js`, and `src/services/firebase/firebaseHelper.js` to `.ts` (and remove unused `src/services/api/emailService.js` + `@emailjs/browser`).
 - [x] Modularize & type `src/services/api/callModel.js` (282 LOC) into `src/services/api/httpRetry.ts` and `src/services/api/callModel.ts` (keeping `callModel.ts` as the single model-traffic entrypoint and updating `AGENTS.md`).
-- [ ] Split `src/services/firebase/firestoreServices.js` (369 LOC) into focused `.ts` modules:
+- [x] Split `src/services/firebase/firestoreServices.js` (369 LOC) into focused `.ts` modules:
   - `profilePlanService.ts` — reading/writing/subscribing to `users/{uid}` (`profile`, `plan`, `stripUndefined`)
-  - `workoutHistoryService.ts` — `addWorkout`, `getWorkouts`, `subscribeWorkouts`, `normalizeWorkoutEntry`, `migrateLegacyHistory`
+  - `workoutHistoryService.ts` — `addWorkout`, `getWorkouts`, `subscribeWorkouts`, `normalizeWorkoutEntry`
+  - `legacyHistoryMigration.ts` — `migrateLegacyHistory`, `buildMigrationWorkoutId`, and focused batch/entry helpers
   - `accountDataService.ts` — `resetUserProgram`, `deleteUserData`
   - Keep a thin `firestoreServices.ts` barrel re-exporting `firestoreService` so imports stay clean.
 - [ ] **Simplify & modularize `src/hooks/useUserData.js` (currently 953 LOC, 10 refs):**
@@ -82,7 +83,7 @@ Apply these rules across every phase so the migration **reduces** cognitive load
   - Trim `src/hooks/useUserData.test.jsx` (currently **3,152 LOC / 44 tests**) down to concise, behavior-focused tests (~400 LOC) free of internal temp-ID/implementation coupling.
 - [ ] **Remove legacy `DataContext` dual-API aliases:**
   - Migrate remaining consumers off legacy `userData: { profile, plan, history }`, `isSynced`, and `syncError` onto the canonical `profile`, `plan`, `workouts`, `status`, and `error` fields, then remove the compatibility shims from `App.jsx` and `useUserData`.
-- [ ] **Trim `src/services/firebase/firestoreServices.test.js` (currently 1,339 LOC / 42 tests):**
+- [x] **Trim `src/services/firebase/firestoreServices.test.js` (trimmed from 1,338 LOC to 330 LOC / 44 tests):**
   - Collapse repetitive missing-`userId` guard and Firestore error-rethrow blocks into compact `it.each(...)` tables while preserving batch chunking, migration idempotency, and deletion-order coverage.
 
 **Done when:** All of `src/services/`, `src/context/`, and `useUserData` are `.ts`, `DataContext` exposes one canonical shape, no service/hook file feels like a monolith, and all tests pass.
