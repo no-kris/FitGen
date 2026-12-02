@@ -1,50 +1,9 @@
-const DEFAULT_SETS_COUNT = 3;
-const DEFAULT_REST_SECONDS = 90;
-
-const WEEKDAY_MAP = {
-  mon: "Monday",
-  monday: "Monday",
-  tue: "Tuesday",
-  tues: "Tuesday",
-  tuesday: "Tuesday",
-  wed: "Wednesday",
-  weds: "Wednesday",
-  wednesday: "Wednesday",
-  thu: "Thursday",
-  thur: "Thursday",
-  thurs: "Thursday",
-  thursday: "Thursday",
-  fri: "Friday",
-  friday: "Friday",
-  sat: "Saturday",
-  saturday: "Saturday",
-  sun: "Sunday",
-  sunday: "Sunday",
-};
-
-const SETS_RANGE_PATTERN =
-  /^(\d+(?:\.\d+)?)\s*(?:sets?)?\s*(?:[-\u2013\u2014]|\bto\b)\s*(\d+(?:\.\d+)?)\s*(?:sets?)?$/;
-const SETS_SINGLE_PATTERN = /^(\d+(?:\.\d+)?)\s*(?:sets?)?$/;
-
-const REST_COMPOUND_PATTERN =
-  /^(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)\s*(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)$/;
-const REST_CLOCK_PATTERN = /^(\d+):([0-5]\d)$/;
-const REST_RANGE_PATTERN =
-  /^(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m)?\s*(?:[-\u2013\u2014]|\bto\b)\s*(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m)?$/;
-const REST_SINGLE_PATTERN =
-  /^(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m)?$/;
-
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function normalizeWeekday(value) {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const key = value.trim().replace(/\.$/, "").toLowerCase();
-  return Object.hasOwn(WEEKDAY_MAP, key) ? WEEKDAY_MAP[key] : null;
-}
+import { isPlainObject, normalizeWeekday } from "../src/shared/validation.js";
+import { parseSetsCount } from "../src/shared/parseSetsCount.js";
+import {
+  DEFAULT_REST_SECONDS,
+  parseStrictRestSeconds,
+} from "../src/shared/parseRestSeconds.js";
 
 function parsePositiveInt(value) {
   if (typeof value === "number") {
@@ -57,98 +16,6 @@ function parsePositiveInt(value) {
       return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null;
     }
   }
-  return null;
-}
-
-function sanitizeSetsCount(input) {
-  if (typeof input === "number") {
-    if (!Number.isFinite(input) || input <= 0) {
-      return DEFAULT_SETS_COUNT;
-    }
-    const count = Math.floor(input);
-    return count >= 1 ? count : DEFAULT_SETS_COUNT;
-  }
-
-  if (typeof input !== "string") {
-    return DEFAULT_SETS_COUNT;
-  }
-
-  const normalized = input.trim().toLowerCase();
-  if (!normalized) {
-    return DEFAULT_SETS_COUNT;
-  }
-
-  const rangeMatch = normalized.match(SETS_RANGE_PATTERN);
-  if (rangeMatch) {
-    const count = Math.floor(
-      Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]))
-    );
-    return Number.isFinite(count) && count >= 1 ? count : DEFAULT_SETS_COUNT;
-  }
-
-  const singleMatch = normalized.match(SETS_SINGLE_PATTERN);
-  if (singleMatch) {
-    const count = Math.floor(Number(singleMatch[1]));
-    return Number.isFinite(count) && count >= 1 ? count : DEFAULT_SETS_COUNT;
-  }
-
-  return DEFAULT_SETS_COUNT;
-}
-
-function restUnitMultiplier(unit) {
-  return unit.startsWith("m") ? 60 : 1;
-}
-
-function parseStrictRestSeconds(input) {
-  if (typeof input === "number") {
-    if (!Number.isFinite(input) || input <= 0) {
-      return null;
-    }
-    const rounded = Math.round(input);
-    return rounded > 0 ? rounded : null;
-  }
-
-  if (typeof input !== "string") {
-    return null;
-  }
-
-  const normalized = input.trim().toLowerCase();
-  if (!normalized) {
-    return null;
-  }
-
-  const compoundMatch = normalized.match(REST_COMPOUND_PATTERN);
-  if (compoundMatch) {
-    const total = Math.round(
-      Number(compoundMatch[1]) * 60 + Number(compoundMatch[2])
-    );
-    return Number.isFinite(total) && total > 0 ? total : null;
-  }
-
-  const clockMatch = normalized.match(REST_CLOCK_PATTERN);
-  if (clockMatch) {
-    const total = Number(clockMatch[1]) * 60 + Number(clockMatch[2]);
-    return Number.isFinite(total) && total > 0 ? total : null;
-  }
-
-  const rangeMatch = normalized.match(REST_RANGE_PATTERN);
-  if (rangeMatch) {
-    const lowUnit = rangeMatch[2] || rangeMatch[4] || "";
-    const highUnit = rangeMatch[4] || rangeMatch[2] || "";
-    const lowSeconds = Number(rangeMatch[1]) * restUnitMultiplier(lowUnit);
-    const highSeconds = Number(rangeMatch[3]) * restUnitMultiplier(highUnit);
-    const total = Math.round(Math.max(lowSeconds, highSeconds));
-    return Number.isFinite(total) && total > 0 ? total : null;
-  }
-
-  const singleMatch = normalized.match(REST_SINGLE_PATTERN);
-  if (singleMatch) {
-    const total = Math.round(
-      Number(singleMatch[1]) * restUnitMultiplier(singleMatch[2] || "")
-    );
-    return Number.isFinite(total) && total > 0 ? total : null;
-  }
-
   return null;
 }
 
@@ -319,7 +186,7 @@ function validateExercise(rawExercise, path, errors) {
     );
   }
 
-  const sets = sanitizeSetsCount(rawExercise.sets);
+  const sets = parseSetsCount(rawExercise.sets);
   const restSeconds = sanitizeRestSeconds(rawExercise);
   const rest = `${restSeconds}s`;
   const notes = sanitizeOptionalString(rawExercise.notes);

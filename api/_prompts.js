@@ -1,37 +1,11 @@
+import { normalizeProfileText } from "../src/shared/normalizeProfileText.js";
+
+export { normalizeProfileText };
+
 export const DEFAULT_DURATION_MINUTES = 60;
 
-const DEFAULT_EMPTY_VALUE = "None";
 const NO_RECENT_WORKOUTS_TEXT =
   "No logs recorded yet (assume standard progression).";
-
-function isEmptyOrNone(text) {
-  const trimmed = text.trim();
-  return trimmed === "" || trimmed.toLowerCase() === "none";
-}
-
-/**
- * Normalizes optional profile text fields (exclusions, priorities).
- * Exact parity with src/utils/normalizeProfileText.js.
- *
- * @param {unknown} value
- * @returns {string}
- */
-export function normalizeProfileText(value) {
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return isEmptyOrNone(trimmed) ? DEFAULT_EMPTY_VALUE : trimmed;
-  }
-
-  if (Array.isArray(value)) {
-    const items = value
-      .filter((item) => typeof item === "string")
-      .map((item) => item.trim())
-      .filter((item) => !isEmptyOrNone(item));
-    return items.length > 0 ? items.join(", ") : DEFAULT_EMPTY_VALUE;
-  }
-
-  return DEFAULT_EMPTY_VALUE;
-}
 
 /**
  * Resolves canonical session duration in minutes, falling back to 60 minutes.

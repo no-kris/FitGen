@@ -1,3 +1,5 @@
+import { formatRetryWait } from "../../shared/formatRetryWait.js";
+
 export class ApiError extends Error {
   constructor(
     message,
@@ -59,16 +61,6 @@ export function isRetryableResponse(status, code = null) {
     return false;
   }
   return isRetryableStatus(status);
-}
-
-function formatRetryWait(retryAfterSeconds) {
-  if (retryAfterSeconds < 60) {
-    return retryAfterSeconds === 1
-      ? "1 second"
-      : `${retryAfterSeconds} seconds`;
-  }
-  const mins = Math.ceil(retryAfterSeconds / 60);
-  return mins === 1 ? "1 minute" : `${mins} minutes`;
 }
 
 export function resolveEndpointUrl(

@@ -1,40 +1,9 @@
-import { normalizeProfileText, resolveDurationMinutes } from "./_prompts.js";
-
-const WEEKDAY_MAP = {
-  mon: "Monday",
-  monday: "Monday",
-  tue: "Tuesday",
-  tues: "Tuesday",
-  tuesday: "Tuesday",
-  wed: "Wednesday",
-  weds: "Wednesday",
-  wednesday: "Wednesday",
-  thu: "Thursday",
-  thur: "Thursday",
-  thurs: "Thursday",
-  thursday: "Thursday",
-  fri: "Friday",
-  friday: "Friday",
-  sat: "Saturday",
-  saturday: "Saturday",
-  sun: "Sunday",
-  sunday: "Sunday",
-};
+import { resolveDurationMinutes } from "./_prompts.js";
+import { isPlainObject, normalizeWeekday } from "../src/shared/validation.js";
+import { normalizeProfileText } from "../src/shared/normalizeProfileText.js";
 
 const DURATION_STRING_PATTERN = /^\s*\d+(?:\.\d+)?\s*$/;
 const INTEGER_STRING_PATTERN = /^\s*\d+\s*$/;
-
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function normalizeWeekday(value) {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const key = value.trim().replace(/\.$/, "").toLowerCase();
-  return Object.hasOwn(WEEKDAY_MAP, key) ? WEEKDAY_MAP[key] : null;
-}
 
 function validateRequiredString(value, fieldPath, maxLength, errors) {
   if (typeof value !== "string") {

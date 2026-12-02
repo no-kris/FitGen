@@ -1,4 +1,7 @@
 import { createJsonResponse } from "./_utils.js";
+import { formatRetryWait } from "../src/shared/formatRetryWait.js";
+
+export { formatRetryWait };
 
 export const RATE_LIMIT_KEY_PREFIX = "fitgen:rl:v1";
 export const DEFAULT_RATE_LIMIT_TIMEOUT_MS = 3000;
@@ -148,22 +151,6 @@ export function resolveRateLimitConfig(scope, env = process.env) {
  */
 export function buildRateLimitKey(scope, uid) {
   return `${RATE_LIMIT_KEY_PREFIX}:${scope}:${encodeURIComponent(uid.trim())}`;
-}
-
-/**
- * Formats retry wait seconds into human-readable seconds or minutes.
- *
- * @param {number} retryAfterSeconds
- * @returns {string}
- */
-export function formatRetryWait(retryAfterSeconds) {
-  if (retryAfterSeconds < 60) {
-    return retryAfterSeconds === 1
-      ? "1 second"
-      : `${retryAfterSeconds} seconds`;
-  }
-  const mins = Math.ceil(retryAfterSeconds / 60);
-  return mins === 1 ? "1 minute" : `${mins} minutes`;
 }
 
 /**
