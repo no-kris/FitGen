@@ -7,7 +7,7 @@ It builds on the completed [REFACTOR_PLAN.md](./REFACTOR_PLAN.md) codebase (**60
 | Phase | Goal | Status | Risk if skipped |
 |---|---|---|---|
 | 0 | Lightweight TypeScript foundation (`allowJs: true`) | Done | Forced into a risky big-bang rewrite |
-| 1 | Core domain types & shared pure helpers (`src/types/`, `shared/`) | Pending | Data shapes stay implicit; parsers/normalizers stay duplicated across `src/` and `api/` |
+| 1 | Core domain types & shared pure helpers (`src/types/`, `src/shared/`) | Done | Data shapes stay implicit; parsers/normalizers stay duplicated across `src/` and `api/` |
 | 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Pending | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
 | 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Pending | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
 | 4 | Break up crowded screens, clean up feature folders & convert UI to `.tsx` | Pending | `PlanDashboard` (296 LOC, 7 `useState`) and `ProfileScreen` (271 LOC) stay cluttered; onboarding steps stay split across `components/ui/` |
@@ -48,19 +48,19 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 **Goal:** Document every shared data shape in one obvious place and unify pure utilities currently duplicated between `src/` and `api/`.
 
-- [ ] Create `src/types/` (or top-level `shared/types/` if imported directly by `api/`):
+- [x] Create `src/types/` (or top-level `shared/types/` if imported directly by `api/`):
   - `profile.ts` — `UserProfile` (equipment, goal, experience, `selectedDays`, `duration`, `exclusions`, `priorities`, etc.)
   - `plan.ts` — `WorkoutPlan`, `PlanWeek`, `PlanDay`, `Exercise` (`sets`, `reps`, `rest`, `restSeconds`, `alternatives`)
   - `workout.ts` — `SetLog`, `ExerciseLog`, `ActiveWorkoutDraft` (`fitgen:active:v1`), and `WorkoutLogEntry` (`users/{uid}/workouts/{id}`)
   - `api.ts` — request/response contracts for `/api/generatePlan` and `/api/generateWeek`
   - `app.ts` — `AppView`, `SyncStatus`, and toast/modal types
   - `index.ts` barrel export
-- [ ] Deduplicate pure helpers shared between `src/` and `api/` (verify Vercel bundles relative imports cleanly from `api/`):
+- [x] Deduplicate pure helpers shared between `src/` and `api/` into `src/shared/` (verify Vercel bundles relative imports cleanly from `api/`):
   - `normalizeWeekday` & `isPlainObject` (currently duplicated in `api/_validatePlan.js` and `api/_requestValidation.js`)
   - `parseRestSeconds` & `parseSetsCount` (currently duplicated between `src/utils/` and `api/_validatePlan.js`)
   - `normalizeProfileText` (currently duplicated between `src/utils/normalizeProfileText.js` and `api/_prompts.js`)
   - `formatRetryWait` (currently duplicated between `api/_rateLimit.js` and `src/services/api/callModel.js`)
-- [ ] Convert remaining pure utilities in `src/utils/` (`formatTimer`, `getUserToken`, `generateInitialPlan`, `generateNextWeekPlan`) to `.ts`.
+- [x] Convert remaining pure utilities in `src/utils/` (`formatTimer`, `getUserToken`, `generateInitialPlan`, `generateNextWeekPlan`) to `.ts`.
 
 **Done when:** All persisted and API data shapes live in typed definitions matching existing runtime data 1:1, duplicated client/server parsers are unified, and `npm run typecheck` + `npm test` pass.
 
@@ -143,6 +143,7 @@ Apply these rules across every phase so the migration **reduces** cognitive load
   - `api/_rateLimit.ts` (currently **397 LOC**) — separate env config/header formatting from the Upstash Redis request client.
   - `api/_prompts.ts` (currently **332 LOC**) — separate workout/profile formatting helpers from prompt templates.
   - Convert `api/_utils.ts`, `api/_aiClient.ts`, `api/_extractJsonFromText.ts`, `api/generatePlan.ts`, and `api/generateWeek.ts` to `.ts`.
+- [ ] Convert `src/shared/*.js` (`validation.js`, `parseSetsCount.js`, `parseRestSeconds.js`, `normalizeProfileText.js`, `formatRetryWait.js`) and their thin `src/utils/` re-exports to `.ts` alongside `api/` (they stayed `.js` in Phase 1 so `api/*.js` and native Node ESM `/* @vite-ignore */` `file://` imports in `tests/api/` could load them directly; switch `tests/api/` to Vitest-transformed imports when converting `api/` and `src/shared/` to `.ts`).
 - [ ] Tighten `tsconfig.json`: enable `strict: true` (or `noImplicitAny: true` + `strictNullChecks: true` first) and remove `allowJs: true` once no `.js`/`.jsx` files remain in `src/` and `api/`.
 - [ ] Optionally migrate `*.test.js`/`*.test.jsx` to `.test.ts`/`.test.tsx` incrementally as you touch them (Vitest handles mixed JS/TS suites cleanly).
 
