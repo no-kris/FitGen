@@ -29,12 +29,22 @@ describe("src/services/api/callModel", () => {
     vi.restoreAllMocks();
   });
 
-  it("removes src/utils/extractJsonFromText.js and keeps callModel free of prompt/extraction logic", () => {
+  it("migrates callModel to .ts with httpRetry.ts and keeps both free of prompt/extraction logic", () => {
     expect(existsSync(new URL("../../utils/extractJsonFromText.js", import.meta.url))).toBe(false);
-    const source = readFileSync(new URL("./callModel.js", import.meta.url), "utf8");
-    expect(source).not.toContain("extractJsonFromText");
-    expect(source).not.toContain("You are an expert fitness coach");
-    expect(source).not.toContain("OUTPUT FORMAT");
+    const callModelTsUrl = new URL("./callModel.ts", import.meta.url);
+    const callModelJsUrl = new URL("./callModel.js", import.meta.url);
+    const httpRetryTsUrl = new URL("./httpRetry.ts", import.meta.url);
+
+    expect(existsSync(callModelTsUrl)).toBe(true);
+    expect(existsSync(callModelJsUrl)).toBe(false);
+    expect(existsSync(httpRetryTsUrl)).toBe(true);
+
+    for (const fileUrl of [callModelTsUrl, httpRetryTsUrl]) {
+      const source = readFileSync(fileUrl, "utf8");
+      expect(source).not.toContain("extractJsonFromText");
+      expect(source).not.toContain("You are an expert fitness coach");
+      expect(source).not.toContain("OUTPUT FORMAT");
+    }
   });
 
   it.each([

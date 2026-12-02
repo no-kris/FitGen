@@ -1,6 +1,5 @@
 import { authService } from "../services/firebase/authServices";
 import { activeWorkoutStore } from "../services/storage/activeWorkoutStore";
-import sendWelcomeMessage from "../services/api/emailService";
 import { TOAST_VARIANTS } from "../context/ToastContext";
 
 function mapReauthErrorMessage(error) {
@@ -32,9 +31,8 @@ export function useAuth({
   const handleSignUp = async (userData) => {
     try {
       await authService.signUp(userData.email, userData.password);
-      sendWelcomeMessage(userData.email);
       showToast?.({
-        message: "Account successfully created! Welcome email sent.",
+        message: "Account successfully created!",
         variant: TOAST_VARIANTS.SUCCESS,
       });
       setShowAuth?.(false);

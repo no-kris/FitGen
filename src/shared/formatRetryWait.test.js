@@ -164,7 +164,8 @@ describe("single-source re-exports, Edge safety, and native ESM hygiene", () => 
         ],
       ],
       ["../../api/_rateLimit.js", [/\bfunction\s+formatRetryWait\b/]],
-      ["../services/api/callModel.js", [/\bfunction\s+formatRetryWait\b/]],
+      ["../services/api/callModel.ts", [/\bfunction\s+formatRetryWait\b/]],
+      ["../services/api/httpRetry.ts", [/\bfunction\s+formatRetryWait\b/]],
     ];
 
     for (const [relPath, patterns] of consumerChecks) {

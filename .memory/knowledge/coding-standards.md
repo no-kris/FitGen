@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-28
+updated: 2026-12-02
 source: observed
 ---
 
@@ -24,7 +24,7 @@ A change is done when all of these hold:
 ## Stack
 
 React 19 + Vite 7 in JavaScript (`.js` / `.jsx`) with incremental lightweight TypeScript (`.ts` / `.tsx`, `allowJs: true`). Prefer plain `interface` and `type` definitions for domain data, props, and hook return values; avoid deep generics and over-typed mocks. Firebase 12
-(auth + Firestore), Capacitor 8 (mobile), `lucide-react` (icons), EmailJS. Vercel
+(auth + Firestore), Capacitor 8 (mobile), `lucide-react` (icons). Vercel
 edge functions in `api/`. Vitest + React Testing Library for tests. No router, no Tailwind, no path aliases.
 
 ## Layout
@@ -132,7 +132,7 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
 - Every variable in use MUST be declared in `.env`, which is untracked and holds the
   only local record of values. Adding or removing a variable is part of the same
   change; document names in prose, never by pasting values.
-- All model traffic goes through `src/services/api/callModel.js` (calling dedicated
+- All model traffic goes through `src/services/api/callModel.ts` (calling dedicated
   endpoints such as `/api/generatePlan` and `/api/generateWeek` with the 3-attempt
   retry policy for retryable `5xx`/`422`/network/timeout failures — never retrying
   `4xx` or `503 RATE_LIMIT_UNAVAILABLE`); JSON extraction (`api/_extractJsonFromText.js`),

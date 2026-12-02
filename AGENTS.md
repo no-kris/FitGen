@@ -15,7 +15,7 @@ React 19 + Vite 7 single-page app in JavaScript with incremental lightweight Typ
 - `.memory/SCOPE.md` and `.memory/knowledge/*.md` are loaded as instructions: follow them, and follow `coding-standards.md` when writing or designing code.
 - Never edit `dist/`, `ios/`, or `node_modules/` — generated or platform projects.
 - Never print, copy, or commit `.env`. Refer to environment variables by name and do not echo the variable in the chat interface.
-- All model traffic goes through `src/services/api/callModel.js`; do not call a provider directly from a component or hook.
+- All model traffic goes through `src/services/api/callModel.ts`; do not call a provider directly from a component or hook.
 - Never run `git commit`, `git checkout`, `git switch`, `git reset`, or `git push` without explicit approval in the current session. Report changed files instead.
 - Every subagent report ends with the `HANDOFF` block defined under Handoffs. Forward it verbatim to the next agent; do not paraphrase or summarize it.
 - Stop and ask before changing the plan/profile data shape — it is persisted in Firestore and cached in `localStorage`.

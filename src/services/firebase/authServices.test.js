@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const firebaseAuthMocks = vi.hoisted(() => ({
@@ -33,6 +34,11 @@ describe("authService", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     fakeAuth.currentUser = null;
+  });
+
+  it("migrates module from .js to .ts", () => {
+    expect(existsSync(new URL("./authServices.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("./authServices.js", import.meta.url))).toBe(false);
   });
 
   it("exposes only the 7 email-account auth methods", () => {

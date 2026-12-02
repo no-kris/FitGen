@@ -18,14 +18,8 @@ const authServiceMock = vi.hoisted(() => ({
   subscribeToAuthChanges: vi.fn(),
 }));
 
-const emailServiceMock = vi.hoisted(() => vi.fn());
-
 vi.mock("../../services/firebase/authServices", () => ({
   authService: authServiceMock,
-}));
-
-vi.mock("../../services/api/emailService", () => ({
-  default: emailServiceMock,
 }));
 
 import AuthModal from "./AuthModal";
@@ -157,11 +151,9 @@ describe("AuthModal mode switching", () => {
     fireEvent.click(screen.getByRole("button", { name: "REGISTER IDENTITY" }));
 
     const toast = await screen.findByRole("status");
-    expect(toast.textContent).toContain(
-      "Account successfully created! Welcome email sent."
-    );
+    expect(toast.textContent).toContain("Account successfully created!");
+    expect(toast.textContent).not.toContain("Welcome email sent.");
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(emailServiceMock).toHaveBeenCalledWith("athlete@example.com");
     expect(window.alert).not.toHaveBeenCalled();
   });
 

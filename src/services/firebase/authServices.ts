@@ -7,10 +7,23 @@ import {
   deleteUser,
   EmailAuthProvider,
   reauthenticateWithCredential,
+  type NextOrObserver,
+  type Unsubscribe,
+  type User,
 } from "firebase/auth";
 import { auth } from "./firebaseHelper";
 
-export const authService = {
+export interface AuthService {
+  signUp: (email: string, password: string) => Promise<User>;
+  signIn: (email: string, password: string) => Promise<User>;
+  logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  reauthenticate: (password: string) => Promise<void>;
+  deleteAccount: () => Promise<void>;
+  subscribeToAuthChanges: (callback: NextOrObserver<User>) => Unsubscribe;
+}
+
+export const authService: AuthService = {
   // Sign Up
   signUp: async (email, password) => {
     const userCredential = await createUserWithEmailAndPassword(
@@ -18,9 +31,7 @@ export const authService = {
       email,
       password
     );
-    const user = userCredential.user;
-
-    return user;
+    return userCredential.user;
   },
 
   // Sign In

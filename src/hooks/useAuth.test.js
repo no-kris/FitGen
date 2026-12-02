@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const authServiceMock = vi.hoisted(() => ({
@@ -14,18 +15,12 @@ const activeWorkoutStoreMock = vi.hoisted(() => ({
   clear: vi.fn(),
 }));
 
-const emailServiceMock = vi.hoisted(() => vi.fn());
-
 vi.mock("../services/firebase/authServices", () => ({
   authService: authServiceMock,
 }));
 
 vi.mock("../services/storage/activeWorkoutStore", () => ({
   activeWorkoutStore: activeWorkoutStoreMock,
-}));
-
-vi.mock("../services/api/emailService", () => ({
-  default: emailServiceMock,
 }));
 
 import { useAuth } from "./useAuth";
@@ -395,13 +390,10 @@ describe("useAuth", () => {
   });
 
   describe("handleSignUp", () => {
-    it("awaits signUp, sends welcome email, invokes showToast with success variant, and closes auth modal with zero alert() calls", async () => {
+    it("awaits signUp, invokes showToast with success variant, and closes auth modal with zero alert() calls", async () => {
       const callOrder = [];
       authServiceMock.signUp.mockImplementationOnce(async () => {
         callOrder.push("signUp");
-      });
-      emailServiceMock.mockImplementationOnce(() => {
-        callOrder.push("sendWelcomeMessage");
       });
       const showToast = vi.fn(() => callOrder.push("showToast"));
       const setShowAuth = vi.fn(() => callOrder.push("setShowAuth"));
@@ -413,19 +405,13 @@ describe("useAuth", () => {
         "new@example.com",
         "secret"
       );
-      expect(emailServiceMock).toHaveBeenCalledWith("new@example.com");
       expect(showToast).toHaveBeenCalledTimes(1);
       expect(showToast).toHaveBeenCalledWith({
-        message: "Account successfully created! Welcome email sent.",
+        message: "Account successfully created!",
         variant: "success",
       });
       expect(setShowAuth).toHaveBeenCalledWith(false);
-      expect(callOrder).toEqual([
-        "signUp",
-        "sendWelcomeMessage",
-        "showToast",
-        "setShowAuth",
-      ]);
+      expect(callOrder).toEqual(["signUp", "showToast", "setShowAuth"]);
       expect(globalThis.alert).not.toHaveBeenCalled();
     });
 
@@ -437,11 +423,10 @@ describe("useAuth", () => {
         handleSignUp({ email: "solo@example.com", password: "secret" })
       ).resolves.toBeUndefined();
 
-      expect(emailServiceMock).toHaveBeenCalledWith("solo@example.com");
       expect(globalThis.alert).not.toHaveBeenCalled();
     });
 
-    it("rejects with a clear error on signUp failure without calling welcome email, showToast, setShowAuth, or alert()", async () => {
+    it("rejects with a clear error on signUp failure without calling showToast, setShowAuth, or alert()", async () => {
       const signUpError = new Error("auth/email-already-in-use");
       authServiceMock.signUp.mockRejectedValueOnce(signUpError);
       const showToast = vi.fn();
@@ -454,10 +439,31 @@ describe("useAuth", () => {
       ).rejects.toThrow("Failed to Sign up. Try again.");
 
       expect(consoleErrorSpy).toHaveBeenCalledWith("Signup failed", signUpError);
-      expect(emailServiceMock).not.toHaveBeenCalled();
       expect(showToast).not.toHaveBeenCalled();
       expect(setShowAuth).not.toHaveBeenCalled();
       expect(globalThis.alert).not.toHaveBeenCalled();
     });
+  });
+
+  it("removes emailService and @emailjs/browser from useAuth and package.json", () => {
+    expect(
+      existsSync(new URL("../services/api/emailService.js", import.meta.url))
+    ).toBe(false);
+    expect(
+      existsSync(new URL("../services/api/emailService.ts", import.meta.url))
+    ).toBe(false);
+
+    const useAuthSource = readFileSync(
+      new URL("./useAuth.js", import.meta.url),
+      "utf8"
+    );
+    expect(useAuthSource).not.toContain("emailService");
+    expect(useAuthSource).not.toContain("sendWelcomeMessage");
+
+    const pkg = JSON.parse(
+      readFileSync(new URL("../../package.json", import.meta.url), "utf8")
+    );
+    expect(pkg.dependencies?.["@emailjs/browser"]).toBeUndefined();
+    expect(pkg.devDependencies?.["@emailjs/browser"]).toBeUndefined();
   });
 });

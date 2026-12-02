@@ -70,9 +70,8 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 **Goal:** Give the data and API-client layers clear module boundaries, drop legacy dual-APIs, and bring oversized hook/service test files under control before touching UI screens.
 
-- [ ] Convert `src/services/storage/activeWorkoutStore.js`, `src/services/api/emailService.js`, `src/services/firebase/authServices.js`, and `src/services/firebase/firebaseHelper.js` to `.ts`.
-- [ ] Modularize & type `src/services/api/callModel.js` (282 LOC):
-  - Split retry/backoff/error parsing helpers (`httpRetry.ts`) from the typed endpoint calls (`requestInitialPlan`, `requestNextWeekPlan`), or fold the thin `src/utils/generateInitialPlan.js` (22 LOC) and `src/utils/generateNextWeekPlan.js` (55 LOC) wrappers cleanly into the API client module. (Keep `callModel.js` or update `AGENTS.md` if renamed.)
+- [x] Convert `src/services/storage/activeWorkoutStore.js`, `src/services/firebase/authServices.js`, and `src/services/firebase/firebaseHelper.js` to `.ts` (and remove unused `src/services/api/emailService.js` + `@emailjs/browser`).
+- [x] Modularize & type `src/services/api/callModel.js` (282 LOC) into `src/services/api/httpRetry.ts` and `src/services/api/callModel.ts` (keeping `callModel.ts` as the single model-traffic entrypoint and updating `AGENTS.md`).
 - [ ] Split `src/services/firebase/firestoreServices.js` (369 LOC) into focused `.ts` modules:
   - `profilePlanService.ts` — reading/writing/subscribing to `users/{uid}` (`profile`, `plan`, `stripUndefined`)
   - `workoutHistoryService.ts` — `addWorkout`, `getWorkouts`, `subscribeWorkouts`, `normalizeWorkoutEntry`, `migrateLegacyHistory`

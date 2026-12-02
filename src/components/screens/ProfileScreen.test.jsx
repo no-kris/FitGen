@@ -22,10 +22,6 @@ vi.mock("../../services/firebase/authServices", () => ({
   authService: authServiceMock,
 }));
 
-vi.mock("../../services/api/emailService", () => ({
-  default: vi.fn(),
-}));
-
 import ProfileScreen from "./ProfileScreen";
 
 function createDeferred() {

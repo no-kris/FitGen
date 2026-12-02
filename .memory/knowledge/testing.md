@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-28
+updated: 2026-12-02
 source: decided
 ---
 
@@ -47,7 +47,7 @@ source: decided
 
 ## Isolation
 
-- **Model calls**: mock `src/services/api/callModel.js` at the module boundary (or mock `fetch` in `tests/api/`). NEVER reach the provider. Tests MUST pass offline.
+- **Model calls**: mock `src/services/api/callModel.ts` at the module boundary (or mock `fetch` in `tests/api/`). NEVER reach the provider. Tests MUST pass offline.
 - **Firestore**: unit tests mock the service functions, not the SDK. Only rules tests talk to the emulator.
 - **Time**: `vi.useFakeTimers()` for rest countdowns and `vi.setSystemTime()` for `completedAt`. No `await sleep(2000)`.
 - **Storage**: jsdom provides `localStorage`; clear it in `beforeEach` and reach it through the storage service, not directly.

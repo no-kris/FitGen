@@ -1,19 +1,76 @@
+import type {
+  ActiveWorkoutDraft,
+  ActiveWorkoutSession,
+  ExerciseLog,
+} from "../../types";
+
 export const STORAGE_KEYS = {
   ACTIVE_WORKOUT: "fitgen:active:v1",
   LEGACY_ACTIVE_WORKOUT: "fitgen-active",
-};
+} as const;
 
-const ACTIVE_KEY_PREFIXES = ["fitgen-active", "fitgen:active"];
+export interface ActiveWorkoutSaveInput {
+  weekNumber?: number;
+  dayNumber?: number | null;
+  dayName?: string;
+  focus?: string;
+  workout?: ActiveWorkoutSession | null;
+  logs?: ExerciseLog[] | null;
+  elapsed?: number;
+}
 
-function normalizePayload(parsed) {
+export interface WorkoutDayIdentity {
+  weekNumber?: number;
+  dayNumber?: number | null;
+  dayName?: string;
+}
+
+export interface ActiveWorkoutStore {
+  save: (payload: ActiveWorkoutSaveInput | null | undefined) => void;
+  load: () => ActiveWorkoutDraft | null;
+  clear: () => void;
+  matchesDay: (
+    saved: WorkoutDayIdentity | null | undefined,
+    day: WorkoutDayIdentity | null | undefined
+  ) => boolean;
+}
+
+const ACTIVE_KEY_PREFIXES = ["fitgen-active", "fitgen:active"] as const;
+
+interface RawActiveWorkoutPayload {
+  weekNumber?: unknown;
+  dayNumber?: unknown;
+  dayName?: unknown;
+  focus?: unknown;
+  workout?: unknown;
+  logs?: unknown;
+  elapsed?: unknown;
+}
+
+interface RawWorkoutFields {
+  weekNumber?: unknown;
+  dayNumber?: unknown;
+  dayName?: unknown;
+  focus?: unknown;
+}
+
+function normalizePayload(parsed: unknown): ActiveWorkoutDraft | null {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return null;
   }
 
-  const weekNumber = parsed.weekNumber ?? parsed.workout?.weekNumber;
-  const rawDayNumber = parsed.dayNumber ?? parsed.workout?.dayNumber ?? null;
-  const rawDayName = parsed.dayName ?? parsed.workout?.dayName ?? "";
-  const rawFocus = parsed.focus ?? parsed.workout?.focus ?? "";
+  const record = parsed as RawActiveWorkoutPayload;
+  const rawWorkout =
+    record.workout &&
+    typeof record.workout === "object" &&
+    !Array.isArray(record.workout)
+      ? (record.workout as RawWorkoutFields)
+      : null;
+
+  const weekNumber = record.weekNumber ?? rawWorkout?.weekNumber;
+  const rawDayNumber = record.dayNumber ?? rawWorkout?.dayNumber ?? null;
+  const rawDayName = record.dayName ?? rawWorkout?.dayName ?? "";
+  const rawFocus = record.focus ?? rawWorkout?.focus ?? "";
 
   const hasValidWeek =
     typeof weekNumber === "number" && Number.isFinite(weekNumber);
@@ -31,18 +88,18 @@ function normalizePayload(parsed) {
     dayNumber: hasValidDayNumber ? rawDayNumber : null,
     dayName: typeof rawDayName === "string" ? rawDayName : "",
     focus: typeof rawFocus === "string" ? rawFocus : "",
-    workout: parsed.workout ?? null,
-    logs: Array.isArray(parsed.logs) ? parsed.logs : null,
+    workout: (record.workout ?? null) as ActiveWorkoutSession | null,
+    logs: Array.isArray(record.logs) ? (record.logs as ExerciseLog[]) : null,
     elapsed:
-      typeof parsed.elapsed === "number" &&
-      Number.isFinite(parsed.elapsed) &&
-      parsed.elapsed >= 0
-        ? parsed.elapsed
+      typeof record.elapsed === "number" &&
+      Number.isFinite(record.elapsed) &&
+      record.elapsed >= 0
+        ? record.elapsed
         : 0,
   };
 }
 
-export const activeWorkoutStore = {
+export const activeWorkoutStore: ActiveWorkoutStore = {
   save(payload) {
     try {
       const normalized = {
@@ -77,7 +134,7 @@ export const activeWorkoutStore = {
       if (!raw) {
         return null;
       }
-      const parsed = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(raw);
       return normalizePayload(parsed);
     } catch {
       return null;
@@ -88,7 +145,7 @@ export const activeWorkoutStore = {
     try {
       localStorage.removeItem(STORAGE_KEYS.ACTIVE_WORKOUT);
       localStorage.removeItem(STORAGE_KEYS.LEGACY_ACTIVE_WORKOUT);
-      const keysToRemove = [];
+      const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i);
         if (

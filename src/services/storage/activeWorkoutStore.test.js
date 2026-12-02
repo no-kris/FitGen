@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const STORE_MODULE_PATH = "./activeWorkoutStore";
@@ -18,6 +21,14 @@ describe("activeWorkoutStore", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("migrates module from .js to .ts", () => {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    expect(existsSync(resolve(currentDir, "activeWorkoutStore.ts"))).toBe(true);
+    expect(existsSync(resolve(currentDir, "activeWorkoutStore.js"))).toBe(
+      false
+    );
   });
 
   it("exports versioned STORAGE_KEYS for active and legacy keys", async () => {
