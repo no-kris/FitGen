@@ -1,46 +1,77 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import generateNextWeekPlan from "../utils/generateNextWeekPlan";
-import parseSetsCount from "../utils/parseSetsCount";
 import { activeWorkoutStore } from "../services/storage/activeWorkoutStore";
 import { useAuthContext } from "../context/AuthContext";
 import { useDataContext } from "../context/DataContext";
+import {
+  buildActiveWorkoutDraft,
+  syncSavedLogsWithDay,
+  type WorkoutSessionState,
+} from "../features/workout/workoutSessionReducer";
 import { VIEWS } from "../views";
+import type {
+  ActiveWorkoutDraft,
+  ActiveWorkoutSession,
+  AppView,
+  ExerciseLog,
+  WorkoutLogEntry,
+  WorkoutLogPayload,
+  WorkoutPlan,
+} from "../types";
 
-const SYNC_PENDING_ERROR =
+export const SYNC_PENDING_ERROR =
   "Still syncing your data from the cloud. Please try again in a moment.";
-const SYNC_FAILED_ERROR =
+
+export const SYNC_FAILED_ERROR =
   "Cloud sync failed. Please retry sync before saving changes.";
 
-function syncSavedLogsWithDay(savedLogs, day) {
-  if (!Array.isArray(savedLogs)) {
-    return null;
-  }
-  if (!Array.isArray(day?.exercises)) {
-    return savedLogs;
-  }
-
-  return day.exercises.map((exercise, index) => {
-    const savedLog = savedLogs[index];
-    if (savedLog && Array.isArray(savedLog.sets)) {
-      return {
-        ...savedLog,
-        name: exercise.name || savedLog.name,
-      };
-    }
-
-    const setCount = parseSetsCount(exercise.sets);
-    return {
-      name: exercise.name,
-      sets: Array.from({ length: setCount }, () => ({
-        weight: "",
-        reps: "",
-        completed: false,
-      })),
+export type StartWorkoutResult =
+  | { status: "started" }
+  | { status: "resumed" }
+  | {
+      status: "conflict";
+      pausedWorkout: ActiveWorkoutDraft;
+      requestedDay: ActiveWorkoutSession;
     };
-  });
+
+export interface FinishWorkoutInput {
+  workout?: Partial<ActiveWorkoutSession> | null;
+  weekNumber?: number;
+  dayNumber?: number | null;
+  dayName?: string;
+  focus?: string;
+  logs?: ExerciseLog[];
+  duration?: number;
 }
 
-export function useWorkout() {
+export interface UseWorkoutResult {
+  handleGenerateNextWeek: (feedback?: string | null) => Promise<WorkoutPlan>;
+  handleReplaceExercise: (
+    weekIndex: number,
+    dayIndex: number,
+    exerciseIndex: number,
+    newExerciseName: string
+  ) => Promise<WorkoutPlan>;
+  handleStartWorkout: (day: ActiveWorkoutSession) => StartWorkoutResult;
+  handleResumePausedWorkout: (
+    pausedWorkout: ActiveWorkoutDraft | null | undefined
+  ) => boolean;
+  handleDiscardAndStartWorkout: (day: ActiveWorkoutSession) => void;
+  handleSaveWorkoutDraft: (
+    session: WorkoutSessionState,
+    elapsedOverride?: number
+  ) => ActiveWorkoutDraft | null;
+  handlePauseWorkout: (
+    session: WorkoutSessionState,
+    elapsedOverride?: number
+  ) => ActiveWorkoutDraft | null;
+  handleDiscardActiveWorkout: () => void;
+  handleFinishWorkout: (
+    log: FinishWorkoutInput
+  ) => Promise<WorkoutLogEntry | null>;
+}
+
+export function useWorkout(): UseWorkoutResult {
   const { user } = useAuthContext();
   const {
     status = "ready",
@@ -52,9 +83,9 @@ export function useWorkout() {
     setView,
     setActiveWorkout,
   } = useDataContext();
-  const isFinishingRef = useRef(false);
+  const isFinishingRef = useRef<boolean>(false);
 
-  const assertCloudSynced = () => {
+  const assertCloudSynced = (): void => {
     if (!user) {
       return;
     }
@@ -66,7 +97,9 @@ export function useWorkout() {
     }
   };
 
-  const handleGenerateNextWeek = async (feedback) => {
+  const handleGenerateNextWeek = async (
+    feedback?: string | null
+  ): Promise<WorkoutPlan> => {
     assertCloudSynced();
 
     const result = await generateNextWeekPlan(
@@ -76,29 +109,29 @@ export function useWorkout() {
       feedback
     );
     const newWeek = result.weeks[0];
-    const newWeekPlan = {
-      ...plan,
-      programName: result.programName || plan.programName,
-      description: result.description || plan.description,
-      weeks: [...plan.weeks, newWeek],
+    const newWeekPlan: WorkoutPlan = {
+      ...plan!,
+      programName: result.programName || plan!.programName,
+      description: result.description || plan!.description,
+      weeks: [...plan!.weeks, newWeek],
     };
 
     await updatePlan(newWeekPlan);
-    setView(VIEWS.PLAN);
+    setView(VIEWS.PLAN as AppView);
     return newWeekPlan;
   };
 
   const handleReplaceExercise = async (
-    weekIndex,
-    dayIndex,
-    exerciseIndex,
-    newExerciseName
-  ) => {
+    weekIndex: number,
+    dayIndex: number,
+    exerciseIndex: number,
+    newExerciseName: string
+  ): Promise<WorkoutPlan> => {
     assertCloudSynced();
 
-    const newPlan = {
-      ...plan,
-      weeks: plan.weeks.map((week, wIdx) => {
+    const newPlan: WorkoutPlan = {
+      ...plan!,
+      weeks: plan!.weeks.map((week, wIdx) => {
         if (wIdx !== weekIndex) return week;
         return {
           ...week,
@@ -132,11 +165,13 @@ export function useWorkout() {
     return newPlan;
   };
 
-  const handleStartWorkout = (day) => {
+  const handleStartWorkout = (
+    day: ActiveWorkoutSession
+  ): StartWorkoutResult => {
     const saved = activeWorkoutStore.load();
     if (!saved) {
       setActiveWorkout(day);
-      setView(VIEWS.ACTIVE);
+      setView(VIEWS.ACTIVE as AppView);
       return { status: "started" };
     }
 
@@ -147,7 +182,7 @@ export function useWorkout() {
         ...(syncedLogs ? { logs: syncedLogs } : {}),
         elapsed: saved.elapsed,
       });
-      setView(VIEWS.ACTIVE);
+      setView(VIEWS.ACTIVE as AppView);
       return { status: "resumed" };
     }
 
@@ -158,8 +193,10 @@ export function useWorkout() {
     };
   };
 
-  const handleResumePausedWorkout = (pausedWorkout) => {
-    let targetDay = null;
+  const handleResumePausedWorkout = (
+    pausedWorkout: ActiveWorkoutDraft | null | undefined
+  ): boolean => {
+    let targetDay: ActiveWorkoutSession | null = null;
     if (pausedWorkout && Array.isArray(plan?.weeks)) {
       const matchingWeek = plan.weeks.find(
         (week) => week.weekNumber === pausedWorkout.weekNumber
@@ -185,7 +222,7 @@ export function useWorkout() {
       };
     }
 
-    if (!targetDay) {
+    if (!targetDay || !pausedWorkout) {
       activeWorkoutStore.clear();
       return false;
     }
@@ -196,17 +233,51 @@ export function useWorkout() {
       ...(syncedLogs ? { logs: syncedLogs } : {}),
       elapsed: pausedWorkout.elapsed ?? 0,
     });
-    setView(VIEWS.ACTIVE);
+    setView(VIEWS.ACTIVE as AppView);
     return true;
   };
 
-  const handleDiscardAndStartWorkout = (day) => {
+  const handleDiscardAndStartWorkout = (day: ActiveWorkoutSession): void => {
     activeWorkoutStore.clear();
     setActiveWorkout(day);
-    setView(VIEWS.ACTIVE);
+    setView(VIEWS.ACTIVE as AppView);
   };
 
-  const handleFinishWorkout = async (log) => {
+  const handleSaveWorkoutDraft = useCallback(
+    (
+      session: WorkoutSessionState,
+      elapsedOverride?: number
+    ): ActiveWorkoutDraft | null => {
+      const draft = buildActiveWorkoutDraft(session, elapsedOverride);
+      if (draft) {
+        activeWorkoutStore.save(draft);
+      }
+      return draft;
+    },
+    []
+  );
+
+  const handlePauseWorkout = useCallback(
+    (
+      session: WorkoutSessionState,
+      elapsedOverride?: number
+    ): ActiveWorkoutDraft | null => {
+      const draft = handleSaveWorkoutDraft(session, elapsedOverride);
+      setView(VIEWS.PLAN as AppView);
+      return draft;
+    },
+    [handleSaveWorkoutDraft, setView]
+  );
+
+  const handleDiscardActiveWorkout = useCallback((): void => {
+    activeWorkoutStore.clear();
+    setActiveWorkout(null);
+    setView(VIEWS.PLAN as AppView);
+  }, [setActiveWorkout, setView]);
+
+  const handleFinishWorkout = async (
+    log: FinishWorkoutInput
+  ): Promise<WorkoutLogEntry | null> => {
     if (isFinishingRef.current) {
       return null;
     }
@@ -215,7 +286,7 @@ export function useWorkout() {
     isFinishingRef.current = true;
     try {
       const workoutMeta = log?.workout || {};
-      const workoutPayload = {
+      const workoutPayload: WorkoutLogPayload = {
         weekNumber: log?.weekNumber ?? workoutMeta.weekNumber ?? 0,
         dayNumber: log?.dayNumber ?? workoutMeta.dayNumber ?? null,
         dayName: log?.dayName ?? workoutMeta.dayName ?? "",
@@ -232,7 +303,7 @@ export function useWorkout() {
 
       activeWorkoutStore.clear();
       setActiveWorkout(null);
-      setView(VIEWS.LOGS);
+      setView(VIEWS.LOGS as AppView);
       return savedEntry;
     } finally {
       isFinishingRef.current = false;
@@ -245,6 +316,9 @@ export function useWorkout() {
     handleStartWorkout,
     handleResumePausedWorkout,
     handleDiscardAndStartWorkout,
+    handleSaveWorkoutDraft,
+    handlePauseWorkout,
+    handleDiscardActiveWorkout,
     handleFinishWorkout,
   };
 }
