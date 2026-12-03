@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn((colRef, ...constraints) => ({ __type: "query", colRef, constraints })),
   orderBy: vi.fn((field, direction) => ({ __type: "orderBy", field, direction })),
   setDoc: vi.fn(), getDoc: vi.fn(), deleteDoc: vi.fn(), addDoc: vi.fn(),
-  getDocs: vi.fn(), onSnapshot: vi.fn(), writeBatch: vi.fn(), deleteField: vi.fn(),
+  getDocs: vi.fn(), onSnapshot: vi.fn(), writeBatch: vi.fn(),
 }));
 
 vi.mock("./firebaseHelper", () => ({ db: { __type: "mock-db" } }));
@@ -23,7 +23,6 @@ const { firestoreService } = firestoreModule;
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const resettable = ["setDoc", "getDoc", "deleteDoc", "addDoc", "getDocs", "onSnapshot", "writeBatch"];
 const setTime = (iso) => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };
-const workoutOps = (batch, uid) => batch.ops.filter((op) => op.ref.path.startsWith(`users/${uid}/workouts/`));
 
 function createBatchRecorder() {
   const batches = [];
@@ -52,33 +51,35 @@ describe("firestoreServices", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     for (const key of resettable) mocks[key].mockReset();
-    mocks.deleteField.mockImplementation(() => new FakeFieldValue("deleteField"));
   });
   afterEach(() => vi.useRealTimers());
 
   it("splits firestoreServices.js into focused TypeScript modules and a thin barrel", () => {
-    for (const file of ["firestoreServices.ts", "profilePlanService.ts", "workoutHistoryService.ts", "legacyHistoryMigration.ts", "accountDataService.ts"]) {
+    for (const file of ["firestoreServices.ts", "profilePlanService.ts", "workoutHistoryService.ts", "accountDataService.ts"]) {
       expect(existsSync(resolve(currentDir, file))).toBe(true);
     }
     expect(existsSync(resolve(currentDir, "firestoreServices.js"))).toBe(false);
+    expect(existsSync(resolve(currentDir, "legacyHistoryMigration.ts"))).toBe(false);
   });
 
-  it("exports COLLECTIONS, sub-services, and exact 9 canonical firestoreService methods without clearUserData", () => {
+  it("exports COLLECTIONS, sub-services, and exact 8 canonical firestoreService methods without legacy migration or clearUserData", () => {
     expect(firestoreModule.COLLECTIONS).toEqual({ USERS: "users", WORKOUTS: "workouts" });
-    for (const name of ["profilePlanService", "workoutHistoryService", "legacyHistoryMigrationService", "accountDataService"]) {
+    for (const name of ["profilePlanService", "workoutHistoryService", "accountDataService"]) {
       expect(firestoreModule[name]).toBeDefined();
     }
     expect(Object.keys(firestoreModule.workoutHistoryService).sort()).toEqual(["addWorkout", "getWorkouts", "subscribeWorkouts"]);
-    expect(Object.keys(firestoreModule.legacyHistoryMigrationService)).toEqual(["migrateLegacyHistory"]);
+    expect(firestoreModule.legacyHistoryMigrationService).toBeUndefined();
+    expect(firestoreModule.migrateLegacyHistory).toBeUndefined();
+    expect(firestoreModule.buildMigrationWorkoutId).toBeUndefined();
     expect(firestoreService.clearUserData).toBeUndefined();
+    expect(firestoreService.migrateLegacyHistory).toBeUndefined();
     expect(Object.keys(firestoreService).sort()).toEqual([
       "addWorkout", "deleteUserData", "getUserData", "getWorkouts",
-      "migrateLegacyHistory", "resetUserProgram", "saveUserData", "subscribeUserData", "subscribeWorkouts",
+      "resetUserProgram", "saveUserData", "subscribeUserData", "subscribeWorkouts",
     ]);
     for (const [sub, methods] of [
       [firestoreModule.profilePlanService, ["saveUserData", "getUserData", "subscribeUserData"]],
       [firestoreModule.workoutHistoryService, ["addWorkout", "getWorkouts", "subscribeWorkouts"]],
-      [firestoreModule.legacyHistoryMigrationService, ["migrateLegacyHistory"]],
       [firestoreModule.accountDataService, ["resetUserProgram", "deleteUserData"]],
     ]) {
       for (const m of methods) expect(firestoreService[m]).toBe(sub[m]);
@@ -122,19 +123,9 @@ describe("firestoreServices", () => {
   });
 
   it.each([
-    { label: "weekNumber + dayNumber + completedAt", entry: { weekNumber: 1, dayNumber: 3, dayName: "Wednesday", completedAt: "2026-10-05T18:20:00.000Z" }, index: 0, expected: "migrated-w1-d3-2026-10-05T18_20_00_000Z" },
-    { label: "sanitized lowercase dayName + index fallback", entry: { weekNumber: 2, dayNumber: null, dayName: "Upper Body A", completedAt: "" }, index: 4, expected: "migrated-w2-upper_body_a-idx4" },
-  ])("buildMigrationWorkoutId builds deterministic ID from $label", ({ entry, index, expected }) => {
-    const id = firestoreModule.buildMigrationWorkoutId(entry, index);
-    expect(id).toBe(expected);
-    expect(firestoreModule.buildMigrationWorkoutId(entry, index)).toBe(id);
-  });
-
-  it.each([
     ["saveUserData", [{}], "User ID is required to save user data."],
     ["addWorkout", [{ dayName: "Monday" }], "User ID is required to add a workout."],
     ["getWorkouts", [], "User ID is required to fetch workouts."],
-    ["migrateLegacyHistory", [[]], "User ID is required to migrate workout history."],
     ["resetUserProgram", [], "User ID is required to reset program."],
     ["deleteUserData", [], "User ID is required to delete user data."],
   ])("%s rejects missing userId without calling Firestore SDK", async (method, extraArgs, message) => {
@@ -157,7 +148,6 @@ describe("firestoreServices", () => {
     { label: "getUserData", setup: (e) => mocks.getDoc.mockRejectedValueOnce(e), invoke: () => firestoreService.getUserData("u1"), logMsg: "Error fetching user data:" },
     { label: "addWorkout", setup: (e) => mocks.addDoc.mockRejectedValueOnce(e), invoke: () => firestoreService.addWorkout("u1", { dayName: "Mon" }), logMsg: "Error adding workout:" },
     { label: "getWorkouts", setup: (e) => mocks.getDocs.mockRejectedValueOnce(e), invoke: () => firestoreService.getWorkouts("u1"), logMsg: "Error fetching workouts:" },
-    { label: "migrateLegacyHistory", setup: (e) => mocks.writeBatch.mockImplementationOnce(() => ({ set: vi.fn(), commit: vi.fn().mockRejectedValueOnce(e) })), invoke: () => firestoreService.migrateLegacyHistory("u1", [{ dayName: "Mon" }]), logMsg: "Error migrating legacy history:" },
     { label: "resetUserProgram", setup: (e) => mocks.setDoc.mockRejectedValueOnce(e), invoke: () => firestoreService.resetUserProgram("u1"), logMsg: "Error resetting user program:" },
     { label: "deleteUserData (getDocs)", setup: (e) => mocks.getDocs.mockRejectedValueOnce(e), invoke: () => firestoreService.deleteUserData("u1"), logMsg: "Error deleting user data:" },
     { label: "deleteUserData (batch.commit)", setup: (e) => { mocks.getDocs.mockResolvedValueOnce({ docs: [{ id: "w-1" }] }); mocks.writeBatch.mockImplementationOnce(() => ({ delete: vi.fn(), commit: vi.fn().mockRejectedValueOnce(e) })); }, invoke: () => firestoreService.deleteUserData("u1"), logMsg: "Error deleting user data:" },
@@ -253,58 +243,6 @@ describe("firestoreServices", () => {
       expect(() => captured[1](err2)).not.toThrow();
       expect(errSpy).toHaveBeenCalledWith(logMsg, err2);
     });
-  });
-
-  it("migrateLegacyHistory is a no-op when legacyHistory is not an array", async () => {
-    const { batches } = createBatchRecorder();
-    await expect(firestoreService.migrateLegacyHistory("user-1", null)).resolves.toEqual({ migratedCount: 0 });
-    expect(batches).toHaveLength(0);
-  });
-
-  it.each([
-    { label: "empty array", input: [] },
-    { label: "invalid-only entries", input: [null, "bad", []] },
-  ])("migrateLegacyHistory clears users/{uid}.history in 1 batch for $label", async ({ input }) => {
-    const { batches } = createBatchRecorder();
-    await expect(firestoreService.migrateLegacyHistory("user-empty", input)).resolves.toEqual({ migratedCount: 0 });
-    expect(batches).toHaveLength(1);
-    expect(batches[0].ops[0]).toMatchObject({ ref: { path: "users/user-empty" }, options: { merge: true } });
-    expect(batches[0].ops[0].data.history).toBeInstanceOf(FakeFieldValue);
-  });
-
-  it("migrateLegacyHistory skips invalid items, preserves original index for deterministic dateless IDs, and deletes users/{uid}.history", async () => {
-    setTime("2026-11-23T08:00:00.000Z");
-    const legacyHistory = [
-      { workout: { weekNumber: 1, dayNumber: 1, dayName: "Monday", focus: "Push", date: "2026-11-01T10:00:00.000Z" }, logs: [], duration: 1800 },
-      null,
-      { workout: { weekNumber: 1, dayName: "Friday", focus: "Legs" }, logs: [], duration: 1100 },
-    ];
-    const run1 = createBatchRecorder();
-    expect(await firestoreService.migrateLegacyHistory("user-1", legacyHistory)).toEqual({ migratedCount: 2 });
-    const ops1 = workoutOps(run1.batches[0], "user-1");
-    const userOp = run1.batches[0].ops.find((op) => op.ref.path === "users/user-1");
-    const run2 = createBatchRecorder();
-    await firestoreService.migrateLegacyHistory("user-1", legacyHistory);
-    expect(ops1).toHaveLength(2);
-    expect(ops1[0].data.workout).toBeUndefined();
-    expect(ops1[1].ref.id).toBe("migrated-w1-friday-idx2");
-    expect(workoutOps(run2.batches[0], "user-1").map((op) => op.ref.id)).toEqual(ops1.map((op) => op.ref.id));
-    expect(userOp).toMatchObject({ options: { merge: true }, data: { updatedAt: "2026-11-23T08:00:00.000Z" } });
-    expect(userOp.data.history).toBeInstanceOf(FakeFieldValue);
-  });
-
-  it("migrateLegacyHistory chunks 455 entries across 2 batches and deletes history only in the final batch", async () => {
-    const { batches } = createBatchRecorder();
-    const largeHistory = [...Array(455).keys()].map((i) => ({
-      weekNumber: 1 + Math.floor(i / 7), dayNumber: (i % 7) + 1, dayName: `Day ${i + 1}`,
-      focus: "Full Body", logs: [], duration: 1200, completedAt: `2026-01-01T00:00:${String(i).padStart(4, "0")}Z`,
-    }));
-    expect(await firestoreService.migrateLegacyHistory("user-big", largeHistory)).toEqual({ migratedCount: 455 });
-    expect(batches).toHaveLength(2);
-    expect(batches[0].ops).toHaveLength(450);
-    expect(batches[0].ops.some((op) => op.ref.path === "users/user-big")).toBe(false);
-    expect(workoutOps(batches[1], "user-big")).toHaveLength(5);
-    expect(batches[1].ops.find((op) => op.ref.path === "users/user-big")?.data.history).toBeInstanceOf(FakeFieldValue);
   });
 
   it("resetUserProgram merges { plan: null, profile: null, updatedAt } without touching workouts", async () => {

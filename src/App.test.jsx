@@ -20,7 +20,6 @@ const firestoreServiceMock = vi.hoisted(() => ({
   getUserData: vi.fn(),
   getWorkouts: vi.fn(),
   saveUserData: vi.fn(),
-  migrateLegacyHistory: vi.fn(),
   addWorkout: vi.fn(),
   clearUserData: vi.fn(),
   resetUserProgram: vi.fn(),

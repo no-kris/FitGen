@@ -7,10 +7,6 @@ import {
   type WorkoutHistoryService,
 } from "./workoutHistoryService";
 import {
-  legacyHistoryMigrationService,
-  type LegacyHistoryMigrationService,
-} from "./legacyHistoryMigration";
-import {
   accountDataService,
   type AccountDataService,
 } from "./accountDataService";
@@ -42,14 +38,6 @@ export {
 } from "./workoutHistoryService";
 
 export {
-  buildMigrationWorkoutId,
-  migrateLegacyHistory,
-  legacyHistoryMigrationService,
-  type MigrateLegacyHistoryResult,
-  type LegacyHistoryMigrationService,
-} from "./legacyHistoryMigration";
-
-export {
   accountDataService,
   resetUserProgram,
   deleteUserData,
@@ -60,7 +48,6 @@ export {
 export interface FirestoreService
   extends ProfilePlanService,
     WorkoutHistoryService,
-    LegacyHistoryMigrationService,
     AccountDataService {}
 
 export const firestoreService: FirestoreService = {
@@ -70,7 +57,6 @@ export const firestoreService: FirestoreService = {
   addWorkout: workoutHistoryService.addWorkout,
   getWorkouts: workoutHistoryService.getWorkouts,
   subscribeWorkouts: workoutHistoryService.subscribeWorkouts,
-  migrateLegacyHistory: legacyHistoryMigrationService.migrateLegacyHistory,
   resetUserProgram: accountDataService.resetUserProgram,
   deleteUserData: accountDataService.deleteUserData,
 };

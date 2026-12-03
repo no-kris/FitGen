@@ -8,7 +8,7 @@ It builds on the completed [REFACTOR_PLAN.md](./REFACTOR_PLAN.md) codebase (**60
 |---|---|---|---|
 | 0 | Lightweight TypeScript foundation (`allowJs: true`) | Done | Forced into a risky big-bang rewrite |
 | 1 | Core domain types & shared pure helpers (`src/types/`, `src/shared/`) | Done | Data shapes stay implicit; parsers/normalizers stay duplicated across `src/` and `api/` |
-| 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Pending | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
+| 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Done | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
 | 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Pending | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
 | 4 | Break up crowded screens, clean up feature folders & convert UI to `.tsx` | Pending | `PlanDashboard` (296 LOC, 7 `useState`) and `ProfileScreen` (271 LOC) stay cluttered; onboarding steps stay split across `components/ui/` |
 | 5 | Modularize & type `api/` handlers + tighten TypeScript config | Pending | `api/_validatePlan.js` (562 LOC), `_requestValidation.js` (422 LOC), and `_rateLimit.js` (397 LOC) stay monolithic; client/server contracts can drift |
@@ -75,13 +75,13 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 - [x] Split `src/services/firebase/firestoreServices.js` (369 LOC) into focused `.ts` modules:
   - `profilePlanService.ts` — reading/writing/subscribing to `users/{uid}` (`profile`, `plan`, `stripUndefined`)
   - `workoutHistoryService.ts` — `addWorkout`, `getWorkouts`, `subscribeWorkouts`, `normalizeWorkoutEntry`
-  - `legacyHistoryMigration.ts` — `migrateLegacyHistory`, `buildMigrationWorkoutId`, and focused batch/entry helpers
+  - `legacyHistoryMigration.ts` — `migrateLegacyHistory`, `buildMigrationWorkoutId`, and focused batch/entry helpers *(retired in Group 4 once legacy `users/{uid}.history` runtime migration was removed)*
   - `accountDataService.ts` — `resetUserProgram`, `deleteUserData`
   - Keep a thin `firestoreServices.ts` barrel re-exporting `firestoreService` so imports stay clean.
-- [ ] **Simplify & modularize `src/hooks/useUserData.js` (currently 953 LOC, 10 refs):**
+- [x] **Simplify & modularize `src/hooks/useUserData.js` (953 LOC -> `userDataState.ts`, `userDataSubscription.ts`, `useUserData.ts`) and retire `legacyHistoryMigration.ts`:**
   - Evaluate whether multi-slice out-of-order concurrent optimistic write reconciliation is over-engineered for a single-user app; extract pure reconciliation/session helpers into small `.ts` modules or simplify to straightforward awaited/serialized writes.
   - Trim `src/hooks/useUserData.test.jsx` (currently **3,152 LOC / 44 tests**) down to concise, behavior-focused tests (~400 LOC) free of internal temp-ID/implementation coupling.
-- [ ] **Remove legacy `DataContext` dual-API aliases:**
+- [x] **Remove legacy `DataContext` dual-API aliases:**
   - Migrate remaining consumers off legacy `userData: { profile, plan, history }`, `isSynced`, and `syncError` onto the canonical `profile`, `plan`, `workouts`, `status`, and `error` fields, then remove the compatibility shims from `App.jsx` and `useUserData`.
 - [x] **Trim `src/services/firebase/firestoreServices.test.js` (trimmed from 1,338 LOC to 330 LOC / 44 tests):**
   - Collapse repetitive missing-`userId` guard and Firestore error-rethrow blocks into compact `it.each(...)` tables while preserving batch chunking, migration idempotency, and deletion-order coverage.
