@@ -79,17 +79,18 @@ function makePlan() {
 }
 
 function renderUseWorkout(overrides = {}) {
-  let userDataState = overrides.userData ?? {
-    profile: { goal: "strength", selectedDays: ["Monday", "Wednesday"] },
-    plan: makePlan(),
-    history: [],
-  };
+  let planState = "plan" in overrides ? overrides.plan : makePlan();
+  const profileState =
+    "profile" in overrides
+      ? overrides.profile
+      : { goal: "strength", selectedDays: ["Monday", "Wednesday"] };
+  let workoutsState = "workouts" in overrides ? overrides.workouts : [];
   const updatePlanImpl = overrides.updatePlan;
   const updatePlan = vi.fn(async (nextPlan) => {
     if (updatePlanImpl) {
       await updatePlanImpl(nextPlan);
     }
-    userDataState = { ...userDataState, plan: nextPlan };
+    planState = nextPlan;
     return nextPlan;
   });
   const addWorkoutImpl = overrides.addWorkout;
@@ -97,10 +98,7 @@ function renderUseWorkout(overrides = {}) {
     const saved = addWorkoutImpl
       ? await addWorkoutImpl(payload)
       : { id: "doc-default", ...payload };
-    userDataState = {
-      ...userDataState,
-      history: [...userDataState.history, saved],
-    };
+    workoutsState = [...workoutsState, saved];
     return saved;
   });
   const setView = vi.fn();
@@ -110,15 +108,11 @@ function renderUseWorkout(overrides = {}) {
     user: "user" in overrides ? overrides.user : { uid: "user-1" },
   };
   const dataContextValue = {
-    ...("status" in overrides ? { status: overrides.status } : {}),
-    isSynced: "isSynced" in overrides ? overrides.isSynced : true,
-    syncError: "syncError" in overrides ? overrides.syncError : null,
-    ...("userData" in overrides && overrides.userData === undefined
-      ? {}
-      : { userData: userDataState }),
-    ...("plan" in overrides ? { plan: overrides.plan } : {}),
-    ...("profile" in overrides ? { profile: overrides.profile } : {}),
-    ...("workouts" in overrides ? { workouts: overrides.workouts } : {}),
+    status: "status" in overrides ? overrides.status : "ready",
+    error: "error" in overrides ? overrides.error : null,
+    plan: planState,
+    profile: profileState,
+    workouts: workoutsState,
     updatePlan,
     addWorkout,
     setView,
@@ -140,7 +134,8 @@ function renderUseWorkout(overrides = {}) {
     addWorkout,
     setView,
     setActiveWorkout,
-    getUserData: () => userDataState,
+    getPlan: () => planState,
+    getWorkouts: () => workoutsState,
   };
 }
 
@@ -155,7 +150,7 @@ describe("useWorkout", () => {
     vi.useRealTimers();
   });
 
-  describe("sync guard when user is signed in and sync is pending (legacy isSynced=false or status=loading)", () => {
+  describe("sync guard when user is signed in and status is loading", () => {
     it("rejects handleFinishWorkout without calling addWorkout or clearing state", async () => {
       localStorage.setItem(
         ACTIVE_KEY,
@@ -171,7 +166,7 @@ describe("useWorkout", () => {
       );
 
       const { result, addWorkout, updatePlan, setActiveWorkout, setView } =
-        renderUseWorkout({ isSynced: false });
+        renderUseWorkout({ status: "loading" });
 
       await expect(
         Promise.resolve().then(() =>
@@ -195,65 +190,36 @@ describe("useWorkout", () => {
       expect(localStorage.getItem(ACTIVE_KEY)).not.toBeNull();
     });
 
-    it("rejects handleGenerateNextWeek without calling model or updatePlan (isSynced=false and status=loading)", async () => {
-      const legacy = renderUseWorkout({ isSynced: false });
+    it("rejects handleGenerateNextWeek without calling model or updatePlan", async () => {
+      const { result, updatePlan, setView } = renderUseWorkout({
+        status: "loading",
+      });
 
       await expect(
         Promise.resolve().then(() =>
-          legacy.result.current.handleGenerateNextWeek("Felt great")
+          result.current.handleGenerateNextWeek("Felt great")
         )
       ).rejects.toThrow(SYNC_PENDING_ERROR);
 
       expect(generateNextWeekPlanMock).not.toHaveBeenCalled();
-      expect(legacy.updatePlan).not.toHaveBeenCalled();
-      expect(legacy.setView).not.toHaveBeenCalled();
-
-      cleanup();
-
-      const unified = renderUseWorkout({ status: "loading", isSynced: false });
-
-      await expect(
-        Promise.resolve().then(() =>
-          unified.result.current.handleGenerateNextWeek("Felt great")
-        )
-      ).rejects.toThrow(SYNC_PENDING_ERROR);
-
-      expect(generateNextWeekPlanMock).not.toHaveBeenCalled();
-      expect(unified.updatePlan).not.toHaveBeenCalled();
-      expect(unified.setView).not.toHaveBeenCalled();
+      expect(updatePlan).not.toHaveBeenCalled();
+      expect(setView).not.toHaveBeenCalled();
     });
 
-    it("rejects handleReplaceExercise without calling updatePlan (isSynced=false and status=loading)", async () => {
-      const legacy = renderUseWorkout({ isSynced: false });
+    it("rejects handleReplaceExercise without calling updatePlan", async () => {
+      const { result, updatePlan } = renderUseWorkout({ status: "loading" });
 
       await expect(
         Promise.resolve().then(() =>
-          legacy.result.current.handleReplaceExercise(0, 0, 0, "Dumbbell Press")
+          result.current.handleReplaceExercise(0, 0, 0, "Dumbbell Press")
         )
       ).rejects.toThrow(SYNC_PENDING_ERROR);
 
-      expect(legacy.updatePlan).not.toHaveBeenCalled();
-
-      cleanup();
-
-      const unified = renderUseWorkout({ status: "loading", isSynced: false });
-
-      await expect(
-        Promise.resolve().then(() =>
-          unified.result.current.handleReplaceExercise(
-            0,
-            0,
-            0,
-            "Dumbbell Press"
-          )
-        )
-      ).rejects.toThrow(SYNC_PENDING_ERROR);
-
-      expect(unified.updatePlan).not.toHaveBeenCalled();
+      expect(updatePlan).not.toHaveBeenCalled();
     });
   });
 
-  describe("sync guard when user is signed in and sync failed (legacy syncError or status=error)", () => {
+  describe("sync guard when user is signed in and status is error", () => {
     it("rejects handleFinishWorkout with sync-failed error without calling addWorkout or clearing state", async () => {
       localStorage.setItem(
         ACTIVE_KEY,
@@ -270,8 +236,8 @@ describe("useWorkout", () => {
 
       const { result, addWorkout, updatePlan, setActiveWorkout, setView } =
         renderUseWorkout({
-          isSynced: false,
-          syncError: new Error("Firestore unavailable"),
+          status: "error",
+          error: new Error("Firestore unavailable"),
         });
 
       await expect(
@@ -296,75 +262,36 @@ describe("useWorkout", () => {
       expect(localStorage.getItem(ACTIVE_KEY)).not.toBeNull();
     });
 
-    it("rejects handleGenerateNextWeek with sync-failed error without calling model or updatePlan (syncError and status=error)", async () => {
-      const legacy = renderUseWorkout({
-        isSynced: false,
-        syncError: new Error("Firestore unavailable"),
-      });
-
-      await expect(
-        Promise.resolve().then(() =>
-          legacy.result.current.handleGenerateNextWeek("Felt great")
-        )
-      ).rejects.toThrow(SYNC_FAILED_ERROR);
-
-      expect(generateNextWeekPlanMock).not.toHaveBeenCalled();
-      expect(legacy.updatePlan).not.toHaveBeenCalled();
-      expect(legacy.setView).not.toHaveBeenCalled();
-
-      cleanup();
-
-      const unified = renderUseWorkout({
+    it("rejects handleGenerateNextWeek with sync-failed error without calling model or updatePlan", async () => {
+      const { result, updatePlan, setView } = renderUseWorkout({
         status: "error",
-        isSynced: false,
-        syncError: null,
+        error: new Error("Firestore unavailable"),
       });
 
       await expect(
         Promise.resolve().then(() =>
-          unified.result.current.handleGenerateNextWeek("Felt great")
+          result.current.handleGenerateNextWeek("Felt great")
         )
       ).rejects.toThrow(SYNC_FAILED_ERROR);
 
       expect(generateNextWeekPlanMock).not.toHaveBeenCalled();
-      expect(unified.updatePlan).not.toHaveBeenCalled();
-      expect(unified.setView).not.toHaveBeenCalled();
+      expect(updatePlan).not.toHaveBeenCalled();
+      expect(setView).not.toHaveBeenCalled();
     });
 
-    it("rejects handleReplaceExercise with sync-failed error without calling updatePlan (syncError and status=error)", async () => {
-      const legacy = renderUseWorkout({
-        isSynced: false,
-        syncError: new Error("Firestore unavailable"),
-      });
-
-      await expect(
-        Promise.resolve().then(() =>
-          legacy.result.current.handleReplaceExercise(0, 0, 0, "Dumbbell Press")
-        )
-      ).rejects.toThrow(SYNC_FAILED_ERROR);
-
-      expect(legacy.updatePlan).not.toHaveBeenCalled();
-
-      cleanup();
-
-      const unified = renderUseWorkout({
+    it("rejects handleReplaceExercise with sync-failed error without calling updatePlan", async () => {
+      const { result, updatePlan } = renderUseWorkout({
         status: "error",
-        isSynced: false,
-        syncError: null,
+        error: new Error("Firestore unavailable"),
       });
 
       await expect(
         Promise.resolve().then(() =>
-          unified.result.current.handleReplaceExercise(
-            0,
-            0,
-            0,
-            "Dumbbell Press"
-          )
+          result.current.handleReplaceExercise(0, 0, 0, "Dumbbell Press")
         )
       ).rejects.toThrow(SYNC_FAILED_ERROR);
 
-      expect(unified.updatePlan).not.toHaveBeenCalled();
+      expect(updatePlan).not.toHaveBeenCalled();
     });
   });
 
@@ -382,7 +309,7 @@ describe("useWorkout", () => {
         weeks: [nextWeek],
       });
 
-      const { result, updatePlan, setView, getUserData } = renderUseWorkout({
+      const { result, updatePlan, setView, getPlan } = renderUseWorkout({
         updatePlan: updatePlanImpl,
       });
 
@@ -405,11 +332,11 @@ describe("useWorkout", () => {
       );
       expect(savedPlan.programName).toBe("Alpha Strength");
       expect(savedPlan.description).toBe("4-week linear progression");
-      expect(getUserData().plan.weeks).toHaveLength(2);
+      expect(getPlan().weeks).toHaveLength(2);
       expect(setView).toHaveBeenCalledWith("plan");
     });
 
-    it("resolves first-class plan, profile, and workouts from DataContext when userData is omitted", async () => {
+    it("consumes canonical plan, profile, and workouts directly from DataContext", async () => {
       const directPlan = makePlan();
       const directProfile = { goal: "powerlifting" };
       const directWorkouts = [{ id: "w-1" }];
@@ -417,7 +344,6 @@ describe("useWorkout", () => {
       generateNextWeekPlanMock.mockResolvedValueOnce({ weeks: [nextWeek] });
 
       const { result, updatePlan, setView } = renderUseWorkout({
-        userData: undefined,
         plan: directPlan,
         profile: directProfile,
         workouts: directWorkouts,
@@ -465,12 +391,10 @@ describe("useWorkout", () => {
         .mockResolvedValueOnce(undefined)
         .mockRejectedValueOnce(new Error("Save failed"));
 
-      const { result, updatePlan, getUserData } = renderUseWorkout({
-        userData: {
-          profile: { goal: "strength" },
-          plan: initialPlan,
-          history: [],
-        },
+      const { result, updatePlan, getPlan } = renderUseWorkout({
+        profile: { goal: "strength" },
+        plan: initialPlan,
+        workouts: [],
         updatePlan: updatePlanImpl,
       });
 
@@ -492,7 +416,7 @@ describe("useWorkout", () => {
       expect(initialPlan.weeks[0].schedule[0].exercises[1].name).toBe(
         "Overhead Press"
       );
-      expect(getUserData().plan).toBe(updatedPlan);
+      expect(getPlan()).toBe(updatedPlan);
 
       await expect(
         result.current.handleReplaceExercise(0, 0, 0, "Dumbbell Press")
@@ -511,8 +435,14 @@ describe("useWorkout", () => {
       const addDeferred = createDeferred();
       const addWorkoutImpl = vi.fn().mockReturnValueOnce(addDeferred.promise);
 
-      const { result, addWorkout, updatePlan, setActiveWorkout, setView, getUserData } =
-        renderUseWorkout({ addWorkout: addWorkoutImpl });
+      const {
+        result,
+        addWorkout,
+        updatePlan,
+        setActiveWorkout,
+        setView,
+        getWorkouts,
+      } = renderUseWorkout({ addWorkout: addWorkoutImpl });
 
       const finishPromise = result.current.handleFinishWorkout({
         workout: {
@@ -571,7 +501,7 @@ describe("useWorkout", () => {
       const returned = await finishPromise;
 
       expect(returned).toEqual(savedDoc);
-      expect(getUserData().history).toEqual([savedDoc]);
+      expect(getWorkouts()).toEqual([savedDoc]);
       expect(localStorage.getItem(ACTIVE_KEY)).toBeNull();
       expect(localStorage.getItem(LEGACY_ACTIVE_KEY)).toBeNull();
       expect(setActiveWorkout).toHaveBeenCalledWith(null);
@@ -643,7 +573,7 @@ describe("useWorkout", () => {
           completedAt: "2026-11-23T11:00:00.000Z",
         });
 
-      const { result, setActiveWorkout, setView, getUserData } =
+      const { result, setActiveWorkout, setView, getWorkouts } =
         renderUseWorkout({ addWorkout: addWorkoutImpl });
       const logArg = {
         workout: {
@@ -661,13 +591,13 @@ describe("useWorkout", () => {
       ).rejects.toThrow("Network error");
 
       expect(localStorage.getItem(ACTIVE_KEY)).not.toBeNull();
-      expect(getUserData().history).toHaveLength(0);
+      expect(getWorkouts()).toHaveLength(0);
       expect(setActiveWorkout).not.toHaveBeenCalled();
       expect(setView).not.toHaveBeenCalled();
 
       const retryResult = await result.current.handleFinishWorkout(logArg);
       expect(retryResult.id).toBe("w-retry");
-      expect(getUserData().history).toHaveLength(1);
+      expect(getWorkouts()).toHaveLength(1);
       expect(localStorage.getItem(ACTIVE_KEY)).toBeNull();
       expect(setActiveWorkout).toHaveBeenCalledWith(null);
       expect(setView).toHaveBeenCalledWith("logs");

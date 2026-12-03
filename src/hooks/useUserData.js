@@ -579,8 +579,6 @@ export function useUserData(user, options = {}) {
       : "loading";
 
   const error = uid && isCurrentSync ? syncState.error : null;
-  const isSynced = Boolean(uid && status === "ready");
-  const syncError = uid && status === "error" ? error : null;
 
   const isDataVisible = dataState.ownerUid === uid;
   const profile = isDataVisible ? dataState.profile : null;
@@ -939,8 +937,6 @@ export function useUserData(user, options = {}) {
     workouts,
     status,
     error,
-    isSynced,
-    syncError,
     retrySync,
     savePlan,
     updatePlan,

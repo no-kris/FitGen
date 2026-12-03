@@ -10,30 +10,12 @@ import {
   cleanup,
 } from "@testing-library/react";
 
-const PROVIDER_MODULE_PATH = "./ToastProvider.jsx";
-const CONTEXT_MODULE_PATH = "../../context/ToastContext.js";
-
-async function loadToastModules() {
-  try {
-    const [providerMod, contextMod] = await Promise.all([
-      import(PROVIDER_MODULE_PATH),
-      import(CONTEXT_MODULE_PATH),
-    ]);
-    return {
-      ToastProvider: providerMod.default ?? null,
-      ToastContext: contextMod.ToastContext ?? null,
-      useToastContext: contextMod.useToastContext ?? null,
-      MAX_VISIBLE_TOASTS: contextMod.MAX_VISIBLE_TOASTS ?? null,
-    };
-  } catch {
-    return {
-      ToastProvider: null,
-      ToastContext: null,
-      useToastContext: null,
-      MAX_VISIBLE_TOASTS: null,
-    };
-  }
-}
+import ToastProvider from "./ToastProvider";
+import {
+  ToastContext,
+  useToastContext,
+  MAX_VISIBLE_TOASTS,
+} from "../../context/ToastContext";
 
 describe("ToastContext & ToastProvider", () => {
   beforeEach(() => {
@@ -45,8 +27,7 @@ describe("ToastContext & ToastProvider", () => {
     cleanup();
   });
 
-  it("throws an explicit guard error when useToastContext is called outside ToastProvider or with null value", async () => {
-    const { ToastContext, useToastContext } = await loadToastModules();
+  it("throws an explicit guard error when useToastContext is called outside ToastProvider or with null value", () => {
     expect(ToastContext).not.toBeNull();
     expect(useToastContext).not.toBeNull();
 
@@ -70,10 +51,7 @@ describe("ToastContext & ToastProvider", () => {
     }
   });
 
-  it("renders zero status/alert regions when no toasts are active", async () => {
-    const { ToastProvider } = await loadToastModules();
-    expect(ToastProvider).not.toBeNull();
-
+  it("renders zero status/alert regions when no toasts are active", () => {
     render(
       <ToastProvider>
         <div>App Content</div>
@@ -85,11 +63,7 @@ describe("ToastContext & ToastProvider", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("supports object and string shorthand showToast, returns unique IDs, and ignores invalid inputs", async () => {
-    const { ToastProvider, useToastContext } = await loadToastModules();
-    expect(ToastProvider).not.toBeNull();
-    expect(useToastContext).not.toBeNull();
-
+  it("supports object and string shorthand showToast, returns unique IDs, and ignores invalid inputs", () => {
     let api = null;
     function Harness() {
       const ctx = useToastContext();
@@ -142,11 +116,7 @@ describe("ToastContext & ToastProvider", () => {
     expect(alertToast.textContent).toContain("Sync failed");
   });
 
-  it("removes a single toast via Dismiss button, targeted toast via dismissToast, and all via clearToasts", async () => {
-    const { ToastProvider, useToastContext } = await loadToastModules();
-    expect(ToastProvider).not.toBeNull();
-    expect(useToastContext).not.toBeNull();
-
+  it("removes a single toast via Dismiss button, targeted toast via dismissToast, and all via clearToasts", () => {
     let api = null;
     function Harness() {
       const ctx = useToastContext();
@@ -192,11 +162,8 @@ describe("ToastContext & ToastProvider", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("auto-dismisses toasts independently so adding a second toast does not reset the first toast timer", async () => {
+  it("auto-dismisses toasts independently so adding a second toast does not reset the first toast timer", () => {
     vi.useFakeTimers();
-    const { ToastProvider, useToastContext } = await loadToastModules();
-    expect(ToastProvider).not.toBeNull();
-    expect(useToastContext).not.toBeNull();
 
     let api = null;
     function Harness() {
@@ -237,11 +204,7 @@ describe("ToastContext & ToastProvider", () => {
     expect(screen.queryByText("Toast B")).toBeNull();
   });
 
-  it("evicts the oldest toast when exceeding MAX_VISIBLE_TOASTS (3)", async () => {
-    const { ToastProvider, useToastContext, MAX_VISIBLE_TOASTS } =
-      await loadToastModules();
-    expect(ToastProvider).not.toBeNull();
-    expect(useToastContext).not.toBeNull();
+  it("evicts the oldest toast when exceeding MAX_VISIBLE_TOASTS (3)", () => {
     expect(MAX_VISIBLE_TOASTS).toBe(3);
 
     let api = null;
@@ -273,11 +236,7 @@ describe("ToastContext & ToastProvider", () => {
     expect(screen.getByText("Four")).toBeTruthy();
   });
 
-  it("keeps ToastContext value referentially identical and causes zero extra renders in a memoized consumer", async () => {
-    const { ToastProvider, useToastContext } = await loadToastModules();
-    expect(ToastProvider).not.toBeNull();
-    expect(useToastContext).not.toBeNull();
-
+  it("keeps ToastContext value referentially identical and causes zero extra renders in a memoized consumer", () => {
     const stats = {
       renders: 0,
       lastValue: null,

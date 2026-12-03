@@ -12,12 +12,12 @@ import { useDataContext } from "../../context/DataContext";
 export default function PlanDashboard() {
   const { user } = useAuthContext();
   const {
-    userData,
-    isSynced = true,
-    syncError = null,
+    plan = null,
+    workouts = [],
+    status = "ready",
+    error: dataError = null,
     retrySync,
   } = useDataContext();
-  const { plan, history } = userData;
   const {
     handleGenerateNextWeek,
     handleReplaceExercise,
@@ -26,8 +26,8 @@ export default function PlanDashboard() {
     handleDiscardAndStartWorkout,
   } = useWorkout();
 
-  const isSyncFailed = Boolean(user && !isSynced && syncError);
-  const isSyncPending = Boolean(user && !isSynced && !syncError);
+  const isSyncFailed = Boolean(user && status === "error");
+  const isSyncPending = Boolean(user && status === "loading");
 
   const weeksLength = Array.isArray(plan?.weeks) ? plan.weeks.length : 0;
 
@@ -75,7 +75,7 @@ export default function PlanDashboard() {
       : null;
 
   const isDayCompleted = (day) =>
-    history.some((h) => {
+    workouts.some((h) => {
       const entryWeek = h?.weekNumber ?? h?.workout?.weekNumber;
       const entryDayName = h?.dayName ?? h?.workout?.dayName;
       const entryDayNumber = h?.dayNumber ?? h?.workout?.dayNumber;
@@ -121,7 +121,7 @@ export default function PlanDashboard() {
           className="alert-error flex items-center justify-between gap-3 mt-4"
         >
           <span className="text-lg font-bold">
-            {syncError?.message || "Failed to sync your cloud data."}
+            {dataError?.message || "Failed to sync your cloud data."}
           </span>
           <Button
             type="button"
@@ -236,7 +236,7 @@ export default function PlanDashboard() {
           details={activeDayDetails}
           isSyncPending={isSyncPending}
           isSyncFailed={isSyncFailed}
-          syncError={syncError}
+          syncError={dataError}
           onRetrySync={retrySync}
           onReplaceExercise={(exIndex, newEx) =>
             handleReplaceExercise(

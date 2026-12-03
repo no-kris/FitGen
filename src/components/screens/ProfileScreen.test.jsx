@@ -37,23 +37,21 @@ function createDeferred() {
 function createContextValue(overrides = {}) {
   return {
     user: { uid: "u-1", email: "athlete@example.com", isAnonymous: false },
-    userData: {
-      profile: {
-        goal: "Build Muscle",
-        level: "Intermediate",
-        selectedDays: ["Monday", "Wednesday", "Friday"],
-        equipment: "Full Gym",
-        exclusions: "None",
-        priorities: "None",
-      },
-      plan: { weeks: [] },
-      history: [],
+    profile: {
+      goal: "Build Muscle",
+      level: "Intermediate",
+      selectedDays: ["Monday", "Wednesday", "Friday"],
+      equipment: "Full Gym",
+      exclusions: "None",
+      priorities: "None",
     },
+    plan: { weeks: [] },
+    workouts: [],
     handleResetSystem: vi.fn().mockResolvedValue(undefined),
     deleteAll: vi.fn().mockResolvedValue({ deletedWorkoutsCount: 0 }),
     clearStorage: vi.fn(),
-    isSynced: true,
-    syncError: null,
+    status: "ready",
+    error: null,
     retrySync: vi.fn(),
     ...overrides,
   };
@@ -100,8 +98,8 @@ describe("ProfileScreen", () => {
       render(
         <ProfileProviders
           value={createContextValue({
-            isSynced: false,
-            syncError: null,
+            status: "loading",
+            error: null,
           })}
         >
           <ProfileScreen />
@@ -125,13 +123,13 @@ describe("ProfileScreen", () => {
       ).toBe(true);
     });
 
-    it("renders role=alert with syncError and Retry Sync button without masking error as syncing", () => {
+    it("renders role=alert with error and Retry Sync button without masking error as syncing", () => {
       const retrySync = vi.fn();
       render(
         <ProfileProviders
           value={createContextValue({
-            isSynced: false,
-            syncError: new Error("Cloud connection timed out"),
+            status: "error",
+            error: new Error("Cloud connection timed out"),
             retrySync,
           })}
         >
@@ -261,13 +259,15 @@ describe("ProfileScreen", () => {
       expect(handleResetSystem).toHaveBeenCalledTimes(2);
     });
 
-    it("renders safely without throwing when userData.profile is transiently null during an in-flight optimistic reset and supports error + Retry on rollback", async () => {
+    it("renders safely without throwing when profile is transiently null during an in-flight optimistic reset and supports error + Retry on rollback", async () => {
       // 1) Direct null-profile render safety
       expect(() =>
         render(
           <ProfileProviders
             value={createContextValue({
-              userData: { profile: null, plan: null, history: [] },
+              profile: null,
+              plan: null,
+              workouts: [],
             })}
           >
             <ProfileScreen />
@@ -306,17 +306,14 @@ describe("ProfileScreen", () => {
 
       expect(handleResetSystem).toHaveBeenCalledTimes(1);
 
-      // Simulate optimistic resetProgram setting userData.profile & plan to null while App pins ProfileScreen
+      // Simulate optimistic resetProgram setting profile & plan to null while App pins ProfileScreen
       expect(() =>
         rerender(
           <ProfileProviders
             value={{
               ...baseContext,
-              userData: {
-                profile: null,
-                plan: null,
-                history: baseContext.userData.history,
-              },
+              profile: null,
+              plan: null,
             }}
           >
             <ProfileScreen />
@@ -531,13 +528,10 @@ describe("ProfileScreen", () => {
         render(
           <ProfileProviders
             value={createContextValue({
-              userData: {
-                ...base.userData,
-                profile: {
-                  ...base.userData.profile,
-                  exclusions: value,
-                  priorities: value,
-                },
+              profile: {
+                ...base.profile,
+                exclusions: value,
+                priorities: value,
               },
             })}
           >
@@ -559,13 +553,10 @@ describe("ProfileScreen", () => {
       render(
         <ProfileProviders
           value={createContextValue({
-            userData: {
-              ...base.userData,
-              profile: {
-                ...base.userData.profile,
-                exclusions: "knee pain",
-                priorities: "  legs, back  ",
-              },
+            profile: {
+              ...base.profile,
+              exclusions: "knee pain",
+              priorities: "  legs, back  ",
             },
           })}
         >
@@ -586,13 +577,10 @@ describe("ProfileScreen", () => {
       render(
         <ProfileProviders
           value={createContextValue({
-            userData: {
-              ...base.userData,
-              profile: {
-                ...base.userData.profile,
-                exclusions: ["knee pain", "shoulder"],
-                priorities: ["legs", "core"],
-              },
+            profile: {
+              ...base.profile,
+              exclusions: ["knee pain", "shoulder"],
+              priorities: ["legs", "core"],
             },
           })}
         >

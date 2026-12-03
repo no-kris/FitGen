@@ -43,34 +43,25 @@ function syncSavedLogsWithDay(savedLogs, day) {
 export function useWorkout() {
   const { user } = useAuthContext();
   const {
-    status,
-    isSynced,
-    syncError,
-    userData,
-    plan: ctxPlan,
-    profile: ctxProfile,
-    workouts: ctxWorkouts,
+    status = "ready",
+    plan = null,
+    profile = null,
+    workouts = [],
     updatePlan,
     addWorkout,
     setView,
     setActiveWorkout,
   } = useDataContext();
-  const plan = ctxPlan !== undefined ? ctxPlan : userData?.plan ?? null;
-  const profile = ctxProfile !== undefined ? ctxProfile : userData?.profile ?? null;
-  const workouts = ctxWorkouts !== undefined ? ctxWorkouts : userData?.history ?? [];
   const isFinishingRef = useRef(false);
 
   const assertCloudSynced = () => {
     if (!user) {
       return;
     }
-    const isSyncFailed = status === "error" || (!isSynced && Boolean(syncError));
-    if (isSyncFailed) {
+    if (status === "error") {
       throw new Error(SYNC_FAILED_ERROR);
     }
-    const isSyncPending =
-      status === "loading" || (status === undefined && !isSynced);
-    if (isSyncPending) {
+    if (status === "loading") {
       throw new Error(SYNC_PENDING_ERROR);
     }
   };

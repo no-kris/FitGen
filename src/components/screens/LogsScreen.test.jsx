@@ -4,18 +4,9 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { DataContext } from "../../context/DataContext";
 import LogsScreen from "./LogsScreen";
 
-function renderLogsScreen(history) {
+function renderLogsScreen(workouts) {
   return render(
-    <DataContext.Provider
-      value={{
-        workouts: history,
-        userData: {
-          profile: null,
-          plan: null,
-          history,
-        },
-      }}
-    >
+    <DataContext.Provider value={{ workouts }}>
       <LogsScreen />
     </DataContext.Provider>
   );

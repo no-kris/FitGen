@@ -55,8 +55,6 @@ function App() {
     workouts,
     status,
     error,
-    isSynced,
-    syncError,
     retrySync,
     savePlan,
     updatePlan,
@@ -69,11 +67,6 @@ function App() {
   useEffect(() => {
     clearLocalDataRef.current = clearLocalData;
   }, [clearLocalData]);
-
-  const userData = useMemo(
-    () => ({ profile, plan, history: workouts }),
-    [profile, plan, workouts]
-  );
 
   const handleSavePlan = useCallback(
     async (nextPlan, nextProfile) => {
@@ -121,15 +114,12 @@ function App() {
       workouts,
       status,
       error,
-      isSynced,
-      syncError,
       retrySync,
       savePlan,
       updatePlan,
       addWorkout,
       resetProgram,
       deleteAll,
-      userData,
       view,
       setView,
       activeWorkout,
@@ -144,15 +134,12 @@ function App() {
       workouts,
       status,
       error,
-      isSynced,
-      syncError,
       retrySync,
       savePlan,
       updatePlan,
       addWorkout,
       resetProgram,
       deleteAll,
-      userData,
       view,
       activeWorkout,
       clearStorage,

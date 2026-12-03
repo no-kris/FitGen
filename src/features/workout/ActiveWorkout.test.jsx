@@ -55,18 +55,17 @@ function makeWorkoutDay() {
 }
 
 function renderActiveWorkout(overrides = {}) {
-  let userDataState = overrides.userData ?? {
-    profile: { goal: "strength" },
-    plan: { programName: "PPL", totalWeeks: 4, weeks: [] },
-    history: [],
+  let workoutsState = overrides.workouts ?? [];
+  const profileState = overrides.profile ?? { goal: "strength" };
+  const planState = overrides.plan ?? {
+    programName: "PPL",
+    totalWeeks: 4,
+    weeks: [],
   };
   const addWorkoutImpl = overrides.addWorkout ?? vi.fn();
   const addWorkout = vi.fn(async (payload) => {
     const savedEntry = await addWorkoutImpl(payload);
-    userDataState = {
-      ...userDataState,
-      history: [...userDataState.history, savedEntry],
-    };
+    workoutsState = [...workoutsState, savedEntry];
     return savedEntry;
   });
   const setView = vi.fn();
@@ -76,10 +75,12 @@ function renderActiveWorkout(overrides = {}) {
     user: "user" in overrides ? overrides.user : { uid: "user-1" },
   };
   const dataContextValue = {
-    isSynced: "isSynced" in overrides ? overrides.isSynced : true,
-    syncError: null,
+    status: "status" in overrides ? overrides.status : "ready",
+    error: "error" in overrides ? overrides.error : null,
     activeWorkout: overrides.activeWorkout ?? makeWorkoutDay(),
-    userData: userDataState,
+    profile: profileState,
+    plan: planState,
+    workouts: workoutsState,
     addWorkout,
     setView,
     setActiveWorkout,
@@ -98,7 +99,7 @@ function renderActiveWorkout(overrides = {}) {
     addWorkout,
     setView,
     setActiveWorkout,
-    getUserData: () => userDataState,
+    getWorkouts: () => workoutsState,
   };
 }
 
@@ -117,7 +118,7 @@ describe("ActiveWorkout", () => {
     const saveDeferred = createDeferred();
     const addWorkoutImpl = vi.fn().mockReturnValueOnce(saveDeferred.promise);
 
-    const { addWorkout, setView, setActiveWorkout, getUserData } =
+    const { addWorkout, setView, setActiveWorkout, getWorkouts } =
       renderActiveWorkout({ addWorkout: addWorkoutImpl });
 
     const exitBtn = screen.getByRole("button", { name: /exit workout/i });
@@ -167,7 +168,7 @@ describe("ActiveWorkout", () => {
     });
 
     expect(setActiveWorkout).toHaveBeenCalledWith(null);
-    expect(getUserData().history).toEqual([savedEntry]);
+    expect(getWorkouts()).toEqual([savedEntry]);
     expect(localStorage.getItem(ACTIVE_KEY)).toBeNull();
   });
 
@@ -219,7 +220,7 @@ describe("ActiveWorkout", () => {
         completedAt: "2026-11-23T10:05:00.000Z",
       });
 
-    const { addWorkout, setView, setActiveWorkout, getUserData } =
+    const { addWorkout, setView, setActiveWorkout, getWorkouts } =
       renderActiveWorkout({ addWorkout: addWorkoutImpl });
 
     expect(localStorage.getItem(ACTIVE_KEY)).not.toBeNull();
@@ -246,7 +247,7 @@ describe("ActiveWorkout", () => {
 
     expect(addWorkout).toHaveBeenCalledTimes(2);
     expect(setActiveWorkout).toHaveBeenCalledWith(null);
-    expect(getUserData().history).toHaveLength(1);
+    expect(getWorkouts()).toHaveLength(1);
     expect(localStorage.getItem(ACTIVE_KEY)).toBeNull();
   });
 

@@ -19,15 +19,14 @@ import normalizeProfileText from "../../utils/normalizeProfileText";
 export default function ProfileScreen() {
   const { user } = useAuthContext();
   const {
-    userData,
+    profile = null,
     handleResetSystem: onResetSystem,
     clearStorage,
     deleteAll,
-    isSynced = true,
-    syncError = null,
+    status = "ready",
+    error = null,
     retrySync,
   } = useDataContext();
-  const profile = userData.profile;
   const { handleLogout, handleDeleteAccount } = useAuth({
     user,
     clearStorage,
@@ -39,8 +38,8 @@ export default function ProfileScreen() {
   const [logoutError, setLogoutError] = useState(null);
   const isLoggingOutRef = useRef(false);
 
-  const isSyncFailed = Boolean(user && !isSynced && syncError);
-  const isSyncPending = Boolean(user && !isSynced && !syncError);
+  const isSyncFailed = Boolean(user && status === "error");
+  const isSyncPending = Boolean(user && status === "loading");
 
   const goal = profile?.goal ?? "";
   const level = profile?.level ?? "";
@@ -127,7 +126,7 @@ export default function ProfileScreen() {
               className="alert-error flex items-center justify-between gap-3 mb-4"
             >
               <span className="text-lg font-bold">
-                {syncError?.message || "Failed to sync your cloud data."}
+                {error?.message || "Failed to sync your cloud data."}
               </span>
               <Button
                 text="Retry Sync"
@@ -229,7 +228,7 @@ export default function ProfileScreen() {
           onConfirmReset={onResetSystem}
           isSyncPending={isSyncPending}
           isSyncFailed={isSyncFailed}
-          syncError={syncError}
+          syncError={error}
           onRetrySync={retrySync}
         />
       )}

@@ -4,8 +4,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useDataContext } from "../../context/DataContext";
 
 export default function LogsScreen() {
-  const { workouts, userData } = useDataContext();
-  const history = workouts ?? userData?.history ?? [];
+  const { workouts = [] } = useDataContext();
   const [expandedKey, setExpandedKey] = useState(null);
 
   return (
@@ -13,12 +12,12 @@ export default function LogsScreen() {
       <h2 className="text-2xl font-bold mb-2 uppercase pb-2 text-center">
         DATA LOGS
       </h2>
-      {history.length === 0 ? (
+      {workouts.length === 0 ? (
         <div className="text-center mt-6 text-muted text-base uppercase py-10">
           NO ENTRIES RECORDED
         </div>
       ) : (
-        history
+        workouts
           .slice()
           .reverse()
           .map((entry, index) => {

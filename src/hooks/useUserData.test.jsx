@@ -164,7 +164,7 @@ describe("useUserData", () => {
   });
 
   describe("initial logged-out state and return shape", () => {
-    it("returns the exact 14 keys with ready/unsynced state, skips Firestore, and makes retrySync a no-op when user is null", () => {
+    it("returns the exact 12 canonical keys with ready state and no legacy aliases, skips Firestore, and makes retrySync a no-op when user is null", () => {
       const onSyncComplete = vi.fn();
       const { result } = renderHook(() =>
         useUserData(null, { onSyncComplete })
@@ -175,14 +175,12 @@ describe("useUserData", () => {
         "clearLocalData",
         "deleteAll",
         "error",
-        "isSynced",
         "plan",
         "profile",
         "resetProgram",
         "retrySync",
         "savePlan",
         "status",
-        "syncError",
         "updatePlan",
         "workouts",
       ]);
@@ -192,8 +190,9 @@ describe("useUserData", () => {
       expect(result.current.workouts).toEqual([]);
       expect(result.current.status).toBe("ready");
       expect(result.current.error).toBeNull();
-      expect(result.current.isSynced).toBe(false);
-      expect(result.current.syncError).toBeNull();
+      expect(result.current.isSynced).toBeUndefined();
+      expect(result.current.syncError).toBeUndefined();
+      expect(result.current.userData).toBeUndefined();
 
       act(() => {
         result.current.retrySync();
@@ -222,8 +221,6 @@ describe("useUserData", () => {
 
       expect(result.current.status).toBe("loading");
       expect(result.current.error).toBeNull();
-      expect(result.current.isSynced).toBe(false);
-      expect(result.current.syncError).toBeNull();
       expect(result.current.profile).toBeNull();
       expect(result.current.plan).toBeNull();
       expect(result.current.workouts).toEqual([]);
@@ -246,7 +243,6 @@ describe("useUserData", () => {
         expect.any(Function)
       );
       expect(result.current.status).toBe("loading");
-      expect(result.current.isSynced).toBe(false);
 
       // Update callback reference before workouts snapshot arrives
       rerender({ onSyncComplete: secondCallback });
@@ -255,9 +251,7 @@ describe("useUserData", () => {
       subs.emitWorkouts(cloudWorkouts);
 
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(true);
       expect(result.current.error).toBeNull();
-      expect(result.current.syncError).toBeNull();
       expect(result.current.profile).toEqual(cloudProfile);
       expect(result.current.plan).toEqual(cloudPlan);
       expect(result.current.workouts).toEqual(cloudWorkouts);
@@ -341,7 +335,6 @@ describe("useUserData", () => {
       subs.emitWorkouts(migratedWorkouts);
 
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(true);
       expect(callOrder).toEqual([
         "subscribeUserData",
         "migrateLegacyHistory",
@@ -381,7 +374,6 @@ describe("useUserData", () => {
 
       await waitFor(() => {
         expect(result.current.status).toBe("ready");
-        expect(result.current.isSynced).toBe(true);
       });
 
       expect(firestoreServiceMock.saveUserData).toHaveBeenCalledWith(
@@ -426,16 +418,14 @@ describe("useUserData", () => {
       );
 
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(true);
       expect(result.current.error).toBeNull();
-      expect(result.current.syncError).toBeNull();
       expect(result.current.profile).toBeNull();
       expect(result.current.plan).toBeNull();
       expect(result.current.workouts).toEqual(existingWorkouts);
       expect(onSyncComplete).toHaveBeenCalledWith(false);
     });
 
-    it("transitions to status=error with error and syncError (never masked as loading) when legacy migration fails", async () => {
+    it("transitions to status=error with error (never masked as loading) when legacy migration fails", async () => {
       const consoleErrorSpy = vi
         .spyOn(console, "error")
         .mockImplementation(() => {});
@@ -463,8 +453,6 @@ describe("useUserData", () => {
         });
 
         expect(result.current.error).toBe(syncFailure);
-        expect(result.current.syncError).toBe(syncFailure);
-        expect(result.current.isSynced).toBe(false);
         expect(firestoreServiceMock.subscribeWorkouts).not.toHaveBeenCalled();
         expect(subs.latestUserSub().unsub).toHaveBeenCalledTimes(1);
         expect(onSyncComplete).toHaveBeenCalledWith(false);
@@ -492,7 +480,6 @@ describe("useUserData", () => {
 
         expect(result.current.status).toBe("error");
         expect(result.current.error).toBe(err1);
-        expect(result.current.syncError).toBe(err1);
 
         // First retry fails with a new error
         act(() => {
@@ -501,15 +488,11 @@ describe("useUserData", () => {
 
         expect(result.current.status).toBe("loading");
         expect(result.current.error).toBeNull();
-        expect(result.current.syncError).toBeNull();
-        expect(result.current.isSynced).toBe(false);
 
         subs.emitUserError(err2);
 
         expect(result.current.status).toBe("error");
         expect(result.current.error).toBe(err2);
-        expect(result.current.syncError).toBe(err2);
-        expect(result.current.isSynced).toBe(false);
 
         // Second retry succeeds
         act(() => {
@@ -518,7 +501,6 @@ describe("useUserData", () => {
 
         expect(result.current.status).toBe("loading");
         expect(result.current.error).toBeNull();
-        expect(result.current.syncError).toBeNull();
 
         subs.emitInitial(
           {
@@ -529,9 +511,7 @@ describe("useUserData", () => {
         );
 
         expect(result.current.status).toBe("ready");
-        expect(result.current.isSynced).toBe(true);
         expect(result.current.error).toBeNull();
-        expect(result.current.syncError).toBeNull();
         expect(result.current.plan).toEqual({
           programName: "Recovered Plan",
           weeks: [],
@@ -560,8 +540,6 @@ describe("useUserData", () => {
 
       expect(result.current.status).toBe("ready");
       expect(result.current.error).toBeNull();
-      expect(result.current.isSynced).toBe(false);
-      expect(result.current.syncError).toBeNull();
       expect(result.current.profile).toBeNull();
       expect(result.current.plan).toBeNull();
       expect(result.current.workouts).toEqual([]);
@@ -576,7 +554,7 @@ describe("useUserData", () => {
       expect(result.current.profile).toBeNull();
       expect(result.current.plan).toBeNull();
       expect(result.current.workouts).toEqual([]);
-      expect(result.current.isSynced).toBe(false);
+      expect(result.current.status).toBe("ready");
       expect(onSyncComplete).not.toHaveBeenCalled();
     });
 
@@ -595,13 +573,11 @@ describe("useUserData", () => {
       );
 
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(true);
       expect(result.current.plan.programName).toBe("Session 1 Plan");
 
       // Logout clears immediately
       rerender({ currentUser: null });
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(false);
       expect(result.current.plan).toBeNull();
       expect(result.current.profile).toBeNull();
       expect(result.current.workouts).toEqual([]);
@@ -610,7 +586,6 @@ describe("useUserData", () => {
       rerender({ currentUser: { uid: "user-same" } });
 
       expect(result.current.status).toBe("loading");
-      expect(result.current.isSynced).toBe(false);
       expect(result.current.plan).toBeNull();
 
       subs.emitInitial(
@@ -622,7 +597,6 @@ describe("useUserData", () => {
       );
 
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(true);
       expect(result.current.plan.programName).toBe("Session 2 Plan");
       expect(firestoreServiceMock.subscribeUserData).toHaveBeenCalledTimes(2);
     });
@@ -649,7 +623,6 @@ describe("useUserData", () => {
 
       // User A's data must be cleared immediately while User B loads
       expect(result.current.status).toBe("loading");
-      expect(result.current.isSynced).toBe(false);
       expect(result.current.plan).toBeNull();
       expect(result.current.profile).toBeNull();
       expect(result.current.workouts).toEqual([]);
@@ -657,7 +630,6 @@ describe("useUserData", () => {
       subs.emitInitial(null, []);
 
       expect(result.current.status).toBe("ready");
-      expect(result.current.isSynced).toBe(true);
       expect(firestoreServiceMock.saveUserData).not.toHaveBeenCalled();
       expect(result.current.plan).toBeNull();
       expect(result.current.profile).toBeNull();
@@ -1082,7 +1054,6 @@ describe("useUserData", () => {
       });
       expect(result.current.status).toBe("loading");
       expect(result.current.error).toBeNull();
-      expect(result.current.syncError).toBeNull();
 
       await expect(
         result.current.savePlan({ programName: "P", weeks: [] }, { goal: "g" })
@@ -1144,7 +1115,6 @@ describe("useUserData", () => {
 
         expect(result.current.status).toBe("error");
         expect(result.current.error).toBe(syncFailure);
-        expect(result.current.syncError).toBe(syncFailure);
 
         await expect(
           result.current.savePlan({ programName: "P", weeks: [] }, { goal: "g" })
@@ -2518,8 +2488,6 @@ describe("useUserData", () => {
         });
 
         expect(result.current.error).toBe(bootErr);
-        expect(result.current.syncError).toBe(bootErr);
-        expect(result.current.isSynced).toBe(false);
         expect(firstUserSub.unsub).toHaveBeenCalledTimes(1);
         expect(firstWorkoutsSub.unsub).toHaveBeenCalledTimes(1);
         expect(onSyncComplete).toHaveBeenCalledTimes(1);
@@ -2536,7 +2504,6 @@ describe("useUserData", () => {
           expect(result.current.status).toBe("ready");
         });
 
-        expect(result.current.isSynced).toBe(true);
         expect(result.current.plan).toEqual(P0);
         expect(result.current.profile).toEqual(PR0);
         expect(firestoreServiceMock.saveUserData).toHaveBeenCalledTimes(2);
@@ -2800,8 +2767,6 @@ describe("useUserData", () => {
 
         expect(hook1.result.current.status).toBe("error");
         expect(hook1.result.current.error).toBe(userErr);
-        expect(hook1.result.current.syncError).toBe(userErr);
-        expect(hook1.result.current.isSynced).toBe(false);
         expect(subUser1.unsub).toHaveBeenCalledTimes(1);
         expect(firestoreServiceMock.subscribeWorkouts).not.toHaveBeenCalled();
         expect(onSync1).toHaveBeenCalledTimes(1);
@@ -2822,8 +2787,6 @@ describe("useUserData", () => {
 
         expect(hook2.result.current.status).toBe("error");
         expect(hook2.result.current.error).toBe(workoutsErr);
-        expect(hook2.result.current.syncError).toBe(workoutsErr);
-        expect(hook2.result.current.isSynced).toBe(false);
         expect(subUser2.unsub).toHaveBeenCalledTimes(1);
         expect(subWorkouts2.unsub).toHaveBeenCalledTimes(1);
         expect(onSync2).toHaveBeenCalledTimes(1);
@@ -2850,8 +2813,6 @@ describe("useUserData", () => {
 
         expect(hook3.result.current.status).toBe("error");
         expect(hook3.result.current.error).toBe(midErr);
-        expect(hook3.result.current.syncError).toBe(midErr);
-        expect(hook3.result.current.isSynced).toBe(false);
         expect(subUser3.unsub).toHaveBeenCalledTimes(1);
         expect(subWorkouts3.unsub).toHaveBeenCalledTimes(1);
         expect(hook3.result.current.plan).toEqual(P0);
@@ -2876,12 +2837,9 @@ describe("useUserData", () => {
         });
         expect(hook3.result.current.status).toBe("loading");
         expect(hook3.result.current.error).toBeNull();
-        expect(hook3.result.current.syncError).toBeNull();
-        expect(hook3.result.current.isSynced).toBe(false);
 
         subs.emitInitial({ plan: P1, profile: PR1 }, [w0, w1]);
         expect(hook3.result.current.status).toBe("ready");
-        expect(hook3.result.current.isSynced).toBe(true);
         expect(hook3.result.current.plan).toEqual(P1);
         expect(hook3.result.current.profile).toEqual(PR1);
         expect(hook3.result.current.workouts).toEqual([w0, w1]);
@@ -2905,7 +2863,6 @@ describe("useUserData", () => {
 
         expect(hook4.result.current.status).toBe("error");
         expect(hook4.result.current.error).toBe(midUserErr);
-        expect(hook4.result.current.syncError).toBe(midUserErr);
         expect(subUser4.unsub).toHaveBeenCalledTimes(1);
         expect(subWorkouts4.unsub).toHaveBeenCalledTimes(1);
         expect(onSync4).toHaveBeenCalledTimes(1);

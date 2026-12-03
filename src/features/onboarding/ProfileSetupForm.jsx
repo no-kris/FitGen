@@ -15,8 +15,8 @@ export default function ProfileSetupForm() {
   const { user = null } = useAuthContext();
   const {
     handleSavePlan: onSavePlan,
-    isSynced = true,
-    syncError = null,
+    status = "ready",
+    error = null,
     retrySync,
   } = useDataContext();
   const [step, setStep] = useState(1);
@@ -34,8 +34,8 @@ export default function ProfileSetupForm() {
   const [errors, setErrors] = useState({});
   const isGeneratingRef = useRef(false);
 
-  const isSyncFailed = Boolean(user && !isSynced && syncError);
-  const isSyncPending = Boolean(user && !isSynced && !syncError);
+  const isSyncFailed = Boolean(user && status === "error");
+  const isSyncPending = Boolean(user && status === "loading");
   const errorEntries = Object.entries(errors).filter(([, value]) =>
     Boolean(value)
   );
@@ -100,7 +100,7 @@ export default function ProfileSetupForm() {
           className="alert-error flex items-center justify-between gap-3"
         >
           <span className="text-lg font-bold">
-            {syncError?.message || "Failed to sync your cloud data."}
+            {error?.message || "Failed to sync your cloud data."}
           </span>
           <Button
             text="Retry Sync"

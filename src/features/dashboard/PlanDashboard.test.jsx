@@ -126,11 +126,12 @@ function makeMultiWeekPlan(weekCount, totalWeeks = 4) {
 }
 
 function renderDashboard({
-  history = [],
+  workouts = [],
   plan = makeTwoDayPlan(),
+  profile = { goal: "muscle", selectedDays: ["Monday", "Wednesday"] },
   user = { uid: "user-1" },
-  isSynced = true,
-  syncError = null,
+  status = "ready",
+  error = null,
   retrySync = vi.fn(),
   updatePlan = vi.fn(async (nextPlan) => nextPlan),
 } = {}) {
@@ -142,14 +143,12 @@ function renderDashboard({
   });
 
   const buildDataContext = (overrides = {}) => ({
-    isSynced: "isSynced" in overrides ? overrides.isSynced : isSynced,
-    syncError: "syncError" in overrides ? overrides.syncError : syncError,
+    status: "status" in overrides ? overrides.status : status,
+    error: "error" in overrides ? overrides.error : error,
     retrySync: "retrySync" in overrides ? overrides.retrySync : retrySync,
-    userData: {
-      profile: { goal: "muscle", selectedDays: ["Monday", "Wednesday"] },
-      plan: "plan" in overrides ? overrides.plan : plan,
-      history: "history" in overrides ? overrides.history : history,
-    },
+    profile: "profile" in overrides ? overrides.profile : profile,
+    plan: "plan" in overrides ? overrides.plan : plan,
+    workouts: "workouts" in overrides ? overrides.workouts : workouts,
     updatePlan: "updatePlan" in overrides ? overrides.updatePlan : updatePlan,
     setView,
     setActiveWorkout,
@@ -185,27 +184,23 @@ function renderDashboard({
 
 function StatefulDashboardHarness({
   initialPlan,
-  initialHistory = [],
+  initialWorkouts = [],
   user = { uid: "user-1" },
-  isSynced = true,
-  syncError = null,
+  status = "ready",
+  error = null,
   retrySync = vi.fn(),
   updatePlan: updatePlanProp,
   onPlanChange,
 }) {
-  const [userData, setUserDataState] = useState({
-    profile: { goal: "muscle", selectedDays: ["Monday", "Wednesday"] },
-    plan: initialPlan,
-    history: initialHistory,
-  });
+  const [plan, setPlan] = useState(initialPlan);
 
   const updatePlan = async (nextPlan) => {
     if (updatePlanProp) {
       await updatePlanProp(nextPlan);
     }
-    setUserDataState((prev) => {
+    setPlan(() => {
       onPlanChange?.(nextPlan);
-      return { ...prev, plan: nextPlan };
+      return nextPlan;
     });
     return nextPlan;
   };
@@ -214,10 +209,12 @@ function StatefulDashboardHarness({
     <AuthContext.Provider value={{ user }}>
       <DataContext.Provider
         value={{
-          isSynced,
-          syncError,
+          status,
+          error,
           retrySync,
-          userData,
+          profile: { goal: "muscle", selectedDays: ["Monday", "Wednesday"] },
+          plan,
+          workouts: initialWorkouts,
           updatePlan,
           setView: vi.fn(),
           setActiveWorkout: vi.fn(),
@@ -241,7 +238,7 @@ describe("PlanDashboard", () => {
 
   it("marks days complete and enables next-week check-in for new flat workout entries", () => {
     renderDashboard({
-      history: [
+      workouts: [
         {
           id: "w-mon",
           weekNumber: 1,
@@ -274,7 +271,7 @@ describe("PlanDashboard", () => {
 
   it("keeps next-week check-in disabled when only some days are complete in flat history", () => {
     renderDashboard({
-      history: [
+      workouts: [
         {
           id: "w-mon",
           weekNumber: 1,
@@ -297,7 +294,7 @@ describe("PlanDashboard", () => {
 
   it("remains compatible with legacy nested workout.* entries for completion checks", () => {
     renderDashboard({
-      history: [
+      workouts: [
         {
           workout: {
             weekNumber: 1,
@@ -712,8 +709,8 @@ describe("PlanDashboard", () => {
     it("renders a polite status banner while cloud sync is pending and no alert or Retry Sync", () => {
       renderDashboard({
         user: { uid: "user-1" },
-        isSynced: false,
-        syncError: null,
+        status: "loading",
+        error: null,
       });
 
       const status = screen.getByRole("status");
@@ -726,8 +723,8 @@ describe("PlanDashboard", () => {
       const retrySync = vi.fn();
       renderDashboard({
         user: { uid: "user-1" },
-        isSynced: false,
-        syncError: new Error("Failed to reach Firestore"),
+        status: "error",
+        error: new Error("Failed to reach Firestore"),
         retrySync,
       });
 

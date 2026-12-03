@@ -33,8 +33,8 @@ function createContextValue(overrides = {}) {
   return {
     handleSavePlan: vi.fn().mockResolvedValue(undefined),
     user: { uid: "u-1", email: "athlete@example.com", isAnonymous: false },
-    isSynced: true,
-    syncError: null,
+    status: "ready",
+    error: null,
     retrySync: vi.fn(),
     ...overrides,
   };
@@ -374,8 +374,8 @@ describe("ProfileSetupForm", () => {
     it("renders role=status when cloud sync is pending, allows Steps 1-7 navigation, and disables Step 8 submission", () => {
       renderSetupForm({
         user: { uid: "u-1", email: "athlete@example.com", isAnonymous: false },
-        isSynced: false,
-        syncError: null,
+        status: "loading",
+        error: null,
       });
 
       const status = screen.getByRole("status");
@@ -397,8 +397,8 @@ describe("ProfileSetupForm", () => {
       const retrySync = vi.fn();
       renderSetupForm({
         user: { uid: "u-1", email: "athlete@example.com", isAnonymous: false },
-        isSynced: false,
-        syncError: new Error("Cloud connection timed out"),
+        status: "error",
+        error: new Error("Cloud connection timed out"),
         retrySync,
       });
 

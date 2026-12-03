@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, act, cleanup } from "@testing-library/react";
 import { useAuthContext } from "./context/AuthContext";
 import { useDataContext } from "./context/DataContext";
+import { ToastContext } from "./context/ToastContext";
 import { VIEWS } from "./views";
 
 const authMocks = vi.hoisted(() => ({
@@ -45,17 +46,6 @@ const toastProbe = vi.hoisted(() => ({
   ToastContext: null,
   actions: null,
 }));
-
-const TOAST_CONTEXT_PATH = "./context/ToastContext.js";
-
-async function loadToastContext() {
-  try {
-    const mod = await import(TOAST_CONTEXT_PATH);
-    return mod.ToastContext ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function resetTestStores() {
   contextStore.auth = null;
@@ -303,7 +293,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     cleanup();
   });
 
-  it("blocks handleSavePlan while user is signed in and isSynced is false (pending), with zero Firestore writes", async () => {
+  it("blocks handleSavePlan while user is signed in and status is loading (pending), with zero Firestore writes", async () => {
     render(<App />);
 
     await act(async () => {
@@ -312,8 +302,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
     expect(firestoreServiceMock.subscribeUserData).toHaveBeenCalledTimes(1);
     expect(contextStore.value.status).toBe("loading");
-    expect(contextStore.value.isSynced).toBe(false);
-    expect(contextStore.value.syncError).toBeNull();
+    expect(contextStore.value.error).toBeNull();
 
     await expect(
       Promise.resolve().then(() =>
@@ -330,7 +319,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     expect(contextStore.value.view).toBe("welcome");
   });
 
-  it("distinguishes syncError from pending in handleSavePlan and handleResetSystem", async () => {
+  it("distinguishes error status from loading in handleSavePlan and handleResetSystem", async () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -345,9 +334,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       subs.emitUserError(new Error("Firestore offline"));
 
       expect(contextStore.value.status).toBe("error");
-      expect(contextStore.value.syncError).toBeInstanceOf(Error);
-      expect(contextStore.value.error).toBe(contextStore.value.syncError);
-      expect(contextStore.value.isSynced).toBe(false);
+      expect(contextStore.value.error).toBeInstanceOf(Error);
 
       await expect(
         Promise.resolve().then(() =>
@@ -384,8 +371,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
     expect(firestoreServiceMock.subscribeUserData).toHaveBeenCalledTimes(1);
     expect(contextStore.value.status).toBe("loading");
-    expect(contextStore.value.isSynced).toBe(false);
-    expect(contextStore.value.syncError).toBeNull();
+    expect(contextStore.value.error).toBeNull();
 
     await expect(
       Promise.resolve().then(() => contextStore.value.handleResetSystem())
@@ -407,7 +393,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
     subs.emitInitial(null, []);
 
-    expect(contextStore.value.isSynced).toBe(true);
+    expect(contextStore.value.status).toBe("ready");
 
     firestoreServiceMock.saveUserData.mockRejectedValueOnce(
       new Error("Firestore write failed")
@@ -423,7 +409,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     ).rejects.toThrow("Firestore write failed");
 
     expect(contextStore.value.view).not.toBe("plan");
-    expect(contextStore.value.userData.plan).toBeNull();
     expect(contextStore.value.plan).toBeNull();
 
     const saveDeferred = createDeferred();
@@ -444,7 +429,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     await waitFor(() => {
       expect(contextStore.value.view).toBe("plan");
     });
-    expect(contextStore.value.userData.plan.programName).toBe("Plan B");
     expect(contextStore.value.plan.programName).toBe("Plan B");
   });
 
@@ -457,7 +441,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
     subs.emitInitial(null, []);
 
-    expect(contextStore.value.isSynced).toBe(true);
+    expect(contextStore.value.status).toBe("ready");
     expect(contextStore.value.view).toBe("profile");
 
     expect(screen.getByText("Profile Setup View")).toBeTruthy();
@@ -478,8 +462,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
     expect(contextStore.value.plan).toEqual(draftPlan);
     expect(contextStore.value.profile).toEqual(draftProfile);
-    expect(contextStore.value.userData.plan).toEqual(draftPlan);
-    expect(contextStore.value.userData.profile).toEqual(draftProfile);
     expect(contextStore.value.view).toBe("profile");
     expect(screen.getByText("Profile Setup View")).toBeTruthy();
     expect(screen.queryByText("Profile View")).toBeNull();
@@ -492,8 +474,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     expect((await caughtFail).message).toBe("Cloud save failed");
     expect(contextStore.value.plan).toBeNull();
     expect(contextStore.value.profile).toBeNull();
-    expect(contextStore.value.userData.plan).toBeNull();
-    expect(contextStore.value.userData.profile).toBeNull();
     expect(contextStore.value.view).toBe("profile");
     expect(screen.getByText("Profile Setup View")).toBeTruthy();
     expect(screen.queryByText("Profile View")).toBeNull();
@@ -555,7 +535,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       existingHistory
     );
 
-    expect(contextStore.value.isSynced).toBe(true);
+    expect(contextStore.value.status).toBe("ready");
     expect(contextStore.value.view).toBe("plan");
 
     const active = { dayName: "Monday", weekNumber: 1 };
@@ -581,8 +561,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
     expect(contextStore.value.plan).toBeNull();
     expect(contextStore.value.profile).toBeNull();
-    expect(contextStore.value.userData.plan).toBeNull();
-    expect(contextStore.value.userData.profile).toBeNull();
     expect(contextStore.value.workouts).toEqual(existingHistory);
     expect(contextStore.value.activeWorkout).toEqual(active);
     expect(localStorage.getItem("fitgen:active:v1")).not.toBeNull();
@@ -661,7 +639,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       existingHistory
     );
 
-    expect(contextStore.value.isSynced).toBe(true);
+    expect(contextStore.value.status).toBe("ready");
     expect(contextStore.value.view).toBe("plan");
 
     act(() => {
@@ -683,9 +661,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     expect(contextStore.value.plan).toBeNull();
     expect(contextStore.value.profile).toBeNull();
     expect(contextStore.value.workouts).toEqual(existingHistory);
-    expect(contextStore.value.userData.plan).toBeNull();
-    expect(contextStore.value.userData.profile).toBeNull();
-    expect(contextStore.value.userData.history).toEqual(existingHistory);
     expect(contextStore.value.activeWorkout).toBeNull();
     expect(contextStore.value.view).toBe("profile");
 
@@ -719,7 +694,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       existingHistory
     );
 
-    expect(contextStore.value.isSynced).toBe(true);
+    expect(contextStore.value.status).toBe("ready");
     expect(contextStore.value.view).toBe("plan");
 
     const active = { dayName: "Monday", weekNumber: 1 };
@@ -731,9 +706,9 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       Promise.resolve().then(() => contextStore.value.handleResetSystem())
     ).rejects.toThrow("Reset failed on server");
 
-    expect(contextStore.value.userData.plan).toEqual(existingPlan);
-    expect(contextStore.value.userData.profile).toEqual(existingProfile);
-    expect(contextStore.value.userData.history).toEqual(existingHistory);
+    expect(contextStore.value.plan).toEqual(existingPlan);
+    expect(contextStore.value.profile).toEqual(existingProfile);
+    expect(contextStore.value.workouts).toEqual(existingHistory);
     expect(contextStore.value.activeWorkout).toEqual(active);
     expect(localStorage.getItem("fitgen:active:v1")).not.toBeNull();
     expect(contextStore.value.view).toBe("plan");
@@ -777,11 +752,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     expect(contextStore.value.profile).toBeNull();
     expect(contextStore.value.plan).toBeNull();
     expect(contextStore.value.workouts).toEqual([]);
-    expect(contextStore.value.userData).toEqual({
-      profile: null,
-      plan: null,
-      history: [],
-    });
     expect(contextStore.value.activeWorkout).toBeNull();
     expect(localStorage.getItem("fitgen:active:v1")).toBeNull();
     expect(localStorage.getItem("fitgen-active")).toBeNull();
@@ -799,7 +769,7 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
     try {
       render(<App />);
       expect(contextStore.value.status).toBe("ready");
-      expect(contextStore.value.isSynced).toBe(false);
+      expect(contextStore.value.error).toBeNull();
 
       await act(async () => {
         authCallbacks.listener({ uid: "user-e2e", isAnonymous: false });
@@ -809,7 +779,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
       expect(contextStore.value.status).toBe("error");
       expect(contextStore.value.error).toBe(initialErr);
-      expect(contextStore.value.syncError).toBe(initialErr);
 
       act(() => {
         contextStore.value.retrySync();
@@ -817,7 +786,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
       expect(contextStore.value.status).toBe("loading");
       expect(contextStore.value.error).toBeNull();
-      expect(contextStore.value.syncError).toBeNull();
 
       subs.emitInitial(
         {
@@ -828,15 +796,9 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       );
 
       expect(contextStore.value.status).toBe("ready");
-      expect(contextStore.value.isSynced).toBe(true);
       expect(contextStore.value.plan.programName).toBe("E2E Plan");
       expect(contextStore.value.profile.goal).toBe("strength");
       expect(contextStore.value.workouts).toHaveLength(1);
-      expect(contextStore.value.userData).toEqual({
-        profile: contextStore.value.profile,
-        plan: contextStore.value.plan,
-        history: contextStore.value.workouts,
-      });
 
       firestoreServiceMock.deleteUserData.mockResolvedValueOnce({
         deletedWorkoutsCount: 1,
@@ -854,11 +816,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       expect(contextStore.value.plan).toBeNull();
       expect(contextStore.value.profile).toBeNull();
       expect(contextStore.value.workouts).toEqual([]);
-      expect(contextStore.value.userData).toEqual({
-        profile: null,
-        plan: null,
-        history: [],
-      });
     } finally {
       consoleErrorSpy.mockRestore();
     }
@@ -915,7 +872,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       );
 
       expect(contextStore.value.status).toBe("ready");
-      expect(contextStore.value.isSynced).toBe(true);
       expect(contextStore.value.view).toBe("plan");
       expect(contextStore.value.plan.programName).toBe("Initial Plan");
 
@@ -932,8 +888,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
       expect(contextStore.value.plan).toEqual(remotePlan);
       expect(contextStore.value.profile).toEqual(remoteProfile);
-      expect(contextStore.value.userData.plan).toEqual(remotePlan);
-      expect(contextStore.value.userData.profile).toEqual(remoteProfile);
       expect(contextStore.value.workouts).toEqual([w1]);
       expect(contextStore.value.view).toBe("logs");
 
@@ -941,21 +895,16 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       subs.emitWorkouts([w1, w2]);
 
       expect(contextStore.value.workouts).toEqual([w1, w2]);
-      expect(contextStore.value.userData).toEqual({
-        profile: remoteProfile,
-        plan: remotePlan,
-        history: [w1, w2],
-      });
+      expect(contextStore.value.profile).toEqual(remoteProfile);
+      expect(contextStore.value.plan).toEqual(remotePlan);
       expect(contextStore.value.view).toBe("logs");
 
-      // Mid-session listener error surfaces status: "error" & syncError (never masked as loading)
+      // Mid-session listener error surfaces status: "error" & error (never masked as loading)
       const midErr = new Error("Listener disconnected");
       subs.emitWorkoutsError(midErr);
 
       expect(contextStore.value.status).toBe("error");
       expect(contextStore.value.error).toBe(midErr);
-      expect(contextStore.value.syncError).toBe(midErr);
-      expect(contextStore.value.isSynced).toBe(false);
       expect(contextStore.value.view).toBe("logs");
       expect(contextStore.value.plan).toEqual(remotePlan);
       expect(contextStore.value.workouts).toEqual([w1, w2]);
@@ -967,8 +916,6 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
 
       expect(contextStore.value.status).toBe("loading");
       expect(contextStore.value.error).toBeNull();
-      expect(contextStore.value.syncError).toBeNull();
-      expect(contextStore.value.isSynced).toBe(false);
 
       const recoveredPlan = { programName: "Recovered Live Plan", weeks: [] };
       const recoveredProfile = { goal: "endurance" };
@@ -978,17 +925,10 @@ describe("App handleSavePlan, handleResetSystem, and sync guards", () => {
       );
 
       expect(contextStore.value.status).toBe("ready");
-      expect(contextStore.value.isSynced).toBe(true);
       expect(contextStore.value.error).toBeNull();
-      expect(contextStore.value.syncError).toBeNull();
       expect(contextStore.value.plan).toEqual(recoveredPlan);
       expect(contextStore.value.profile).toEqual(recoveredProfile);
       expect(contextStore.value.workouts).toEqual([w1, w2, w3]);
-      expect(contextStore.value.userData).toEqual({
-        profile: recoveredProfile,
-        plan: recoveredPlan,
-        history: [w1, w2, w3],
-      });
       expect(contextStore.value.view).toBe("logs");
     } finally {
       consoleErrorSpy.mockRestore();
@@ -1016,7 +956,7 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
     cleanup();
   });
 
-  it("exposes strictly disjoint 4-key AuthContext and 21-key DataContext without setUserData", () => {
+  it("exposes strictly disjoint 4-key AuthContext and 18-key DataContext without legacy aliases or setUserData", () => {
     render(<App />);
 
     const authKeys = Object.keys(contextStore.auth).sort();
@@ -1032,7 +972,6 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
       "error",
       "handleResetSystem",
       "handleSavePlan",
-      "isSynced",
       "plan",
       "profile",
       "resetProgram",
@@ -1041,18 +980,19 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
       "setActiveWorkout",
       "setView",
       "status",
-      "syncError",
       "updatePlan",
-      "userData",
       "view",
       "workouts",
     ]);
     expect(overlap).toEqual([]);
     expect(contextStore.auth.setUserData).toBeUndefined();
     expect(contextStore.data.setUserData).toBeUndefined();
+    expect(contextStore.data.userData).toBeUndefined();
+    expect(contextStore.data.isSynced).toBeUndefined();
+    expect(contextStore.data.syncError).toBeUndefined();
   });
 
-  it("clears userData, activeWorkout, all active workout localStorage keys, and sets view to welcome on null auth transition", async () => {
+  it("clears profile/plan/workouts, activeWorkout, all active workout localStorage keys, and sets view to welcome on null auth transition", async () => {
     localStorage.setItem("fitgen:active:v1", JSON.stringify({ weekNumber: 1 }));
     localStorage.setItem("fitgen-active", JSON.stringify({ legacy: true }));
     localStorage.setItem("fitgen-active-w2-d3", "{}");
@@ -1072,7 +1012,7 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
       [{ id: "w-1" }]
     );
 
-    expect(contextStore.value.isSynced).toBe(true);
+    expect(contextStore.value.status).toBe("ready");
     expect(contextStore.value.view).toBe("plan");
     const activeUserSub = subs.latestUserSub();
     const activeWorkoutsSub = subs.latestWorkoutsSub();
@@ -1091,11 +1031,6 @@ describe("App auth context, logout hygiene, and anonymous sign-out", () => {
     expect(contextStore.value.profile).toBeNull();
     expect(contextStore.value.plan).toBeNull();
     expect(contextStore.value.workouts).toEqual([]);
-    expect(contextStore.value.userData).toEqual({
-      profile: null,
-      plan: null,
-      history: [],
-    });
     expect(contextStore.value.activeWorkout).toBeNull();
     expect(contextStore.value.view).toBe("welcome");
     expect(localStorage.getItem("fitgen:active:v1")).toBeNull();
@@ -1329,7 +1264,6 @@ describe("App context memoization, re-render isolation, and declarative view reg
   );
 
   it("wraps App in ToastProvider and triggers showToast/dismissToast without re-rendering AuthOnlyProbe or DataOnlyProbe", async () => {
-    const ToastContext = await loadToastContext();
     expect(ToastContext).not.toBeNull();
     toastProbe.ToastContext = ToastContext;
 
