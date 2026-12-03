@@ -29,7 +29,7 @@ task needs. Entries are newest first within each section.
 
 | ID | Title | Status | Date |
 | --- | --- | --- | --- |
-| _(none yet)_ | | | |
+| [ADR-001](decisions/001-file-deletions-handled-by-human.md) | File deletions handled by human or primary agent | active | 2026-12-03 |
 
 ## References
 

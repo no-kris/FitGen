@@ -9,7 +9,7 @@ It builds on the completed [REFACTOR_PLAN.md](./REFACTOR_PLAN.md) codebase (**60
 | 0 | Lightweight TypeScript foundation (`allowJs: true`) | Done | Forced into a risky big-bang rewrite |
 | 1 | Core domain types & shared pure helpers (`src/types/`, `src/shared/`) | Done | Data shapes stay implicit; parsers/normalizers stay duplicated across `src/` and `api/` |
 | 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Done | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
-| 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Pending | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
+| 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Done | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
 | 4 | Break up crowded screens, clean up feature folders & convert UI to `.tsx` | Pending | `PlanDashboard` (296 LOC, 7 `useState`) and `ProfileScreen` (271 LOC) stay cluttered; onboarding steps stay split across `components/ui/` |
 | 5 | Modularize & type `api/` handlers + tighten TypeScript config | Pending | `api/_validatePlan.js` (562 LOC), `_requestValidation.js` (422 LOC), and `_rateLimit.js` (397 LOC) stay monolithic; client/server contracts can drift |
 
@@ -94,17 +94,17 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 **Goal:** Pull scattered workout session transitions out of `ActiveWorkout.jsx` (230 LOC, 5 `useState`, 2 `useEffect`, 4 `useRef`) and `useWorkout.js` (260 LOC) into one pure, easy-to-read reducer, and simplify `DayDetailModal.jsx` (228 LOC, 5 `useState`).
 
-- [ ] Create `src/features/workout/workoutSessionReducer.ts` with a small discriminated-union `WorkoutAction` type:
+- [x] Create `src/features/workout/workoutSessionReducer.ts` with a small discriminated-union `WorkoutAction` type:
   - `START_WORKOUT` / `RESUME_WORKOUT`
   - `UPDATE_SET` / `TOGGLE_SET_COMPLETE` / `ADD_SET` / `REMOVE_SET`
   - `START_REST` / `DISMISS_REST`
   - `FINISH_REQUEST` / `FINISH_SUCCESS` / `FINISH_ERROR`
   - `DISCARD_WORKOUT`
-- [ ] Write direct unit tests (`workoutSessionReducer.test.ts`) covering every state transition without mounting React components.
-- [ ] Refactor `src/hooks/useWorkout.ts` to coordinate persistence (`activeWorkoutStore` + `DataContext` writes) around the reducer, removing legacy `userData`/`isSynced` fallback branches.
-- [ ] Clean up & type `src/features/workout/DayDetailModal.tsx` (228 LOC, 5 `useState`) — extract an exercise-swap subcomponent (`ExerciseAlternativeList.tsx`) so expansion, swap loading/error handling, and workout launch stay easy to read.
-- [ ] Convert `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, and `FeedbackModal.tsx` to `.tsx`.
-- [ ] **Trim `src/hooks/useWorkout.test.jsx` (currently 933 LOC / 19 tests):**
+- [x] Write direct unit tests (`workoutSessionReducer.test.ts`) covering every state transition without mounting React components.
+- [x] Refactor `src/hooks/useWorkout.ts` to coordinate persistence (`activeWorkoutStore` + `DataContext` writes) around the reducer, removing legacy `userData`/`isSynced` fallback branches.
+- [x] Clean up & type `src/features/workout/DayDetailModal.tsx` (228 LOC, 5 `useState`) — extract an exercise-swap subcomponent (`ExerciseAlternativeList.tsx`) so expansion, swap loading/error handling, and workout launch stay easy to read.
+- [x] Convert `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, and `FeedbackModal.tsx` to `.tsx`.
+- [x] **Trim `src/hooks/useWorkout.test.tsx` (trimmed from 933 LOC to 421 LOC):**
   - Deduplicate repeated context/provider setup and collapse sync-guard tests into compact `it.each(...)` cases (~350–400 LOC) while keeping all behavioral scenarios.
 
 **Done when:** Every active-workout state transition lives in `workoutSessionReducer.ts`, `ActiveWorkout.tsx`, `DayDetailModal.tsx`, and `useWorkout.ts` are concise and typed, and all workout tests pass.

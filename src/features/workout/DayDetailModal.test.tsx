@@ -8,29 +8,44 @@ import {
   act,
   cleanup,
 } from "@testing-library/react";
+import type { PlanDay } from "../../types";
 import DayDetailModal from "./DayDetailModal";
 
-function deepFreeze(value) {
+interface ModalTestProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  details?: PlanDay | null;
+  onReplaceExercise?: (
+    exerciseIndex: number,
+    altName: string
+  ) => Promise<unknown> | void;
+  isSyncPending?: boolean;
+  isSyncFailed?: boolean;
+  syncError?: Error | { message?: string } | null;
+  onRetrySync?: () => void;
+}
+
+function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const key of Object.keys(value)) {
-      deepFreeze(value[key]);
+      deepFreeze((value as Record<string, unknown>)[key]);
     }
   }
   return value;
 }
 
 function createDeferred() {
-  let resolve;
-  let reject;
-  const promise = new Promise((res, rej) => {
+  let resolve!: () => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
     resolve = res;
     reject = rej;
   });
   return { promise, resolve, reject };
 }
 
-function makeDayDetails(overrides = {}) {
+function makeDayDetails(overrides: Partial<PlanDay> = {}): PlanDay {
   return {
     dayNumber: 1,
     dayName: "Monday",
@@ -43,28 +58,44 @@ function makeDayDetails(overrides = {}) {
         rest: "90s",
         alternatives: ["Dumbbell Press", "Incline Press"],
       },
-      {
-        name: "Overhead Press",
-        sets: 3,
-        reps: "10-12",
-        rest: "90s",
-        alternatives: [],
-      },
-      {
-        name: "Lateral Raises",
-        sets: 3,
-        reps: "15",
-        rest: "60s",
-      },
+      { name: "Overhead Press", sets: 3, reps: "10-12", rest: "90s", alternatives: [] },
+      { name: "Lateral Raises", sets: 3, reps: "15", rest: "60s" },
       {
         name: "Tricep Pushdown",
         sets: 3,
         reps: "12-15",
         rest: "60s",
-        alternatives: null,
+        alternatives: null as unknown as string[],
       },
     ],
     ...overrides,
+  };
+}
+
+function renderModal(overrides: ModalTestProps = {}) {
+  const onClose = overrides.onClose ?? vi.fn();
+  const onReplaceExercise = overrides.onReplaceExercise ?? vi.fn();
+  const onRetrySync = overrides.onRetrySync ?? vi.fn();
+  const details =
+    overrides.details === undefined ? makeDayDetails() : overrides.details;
+
+  const props = {
+    isOpen: overrides.isOpen ?? true,
+    onClose,
+    details,
+    onReplaceExercise,
+    isSyncPending: overrides.isSyncPending,
+    isSyncFailed: overrides.isSyncFailed,
+    syncError: overrides.syncError,
+    onRetrySync,
+  };
+
+  return {
+    ...render(<DayDetailModal {...props} />),
+    onClose,
+    onReplaceExercise,
+    onRetrySync,
+    props,
   };
 }
 
@@ -75,69 +106,34 @@ describe("DayDetailModal", () => {
   });
 
   it("returns null when closed or when details is null", () => {
-    const { rerender } = render(
-      <DayDetailModal
-        isOpen={false}
-        onClose={vi.fn()}
-        details={makeDayDetails()}
-        onReplaceExercise={vi.fn()}
-      />
-    );
+    const { rerender, props } = renderModal({ isOpen: false });
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    rerender(
-      <DayDetailModal
-        isOpen
-        onClose={vi.fn()}
-        details={null}
-        onReplaceExercise={vi.fn()}
-      />
-    );
+    rerender(<DayDetailModal {...props} isOpen details={null} />);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("hides swap buttons when alternatives are missing, null, or empty, and toggles aria-expanded on accessible Swap buttons", () => {
-    render(
-      <DayDetailModal
-        isOpen
-        onClose={vi.fn()}
-        details={makeDayDetails()}
-        onReplaceExercise={vi.fn()}
-      />
-    );
+    renderModal();
 
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Monday")).not.toBeNull();
     expect(within(dialog).getByText("Push")).not.toBeNull();
-    expect(
-      within(dialog).getByRole("heading", { name: "Bench Press" })
-    ).not.toBeNull();
+    expect(within(dialog).getByRole("heading", { name: "Bench Press" })).not.toBeNull();
 
-    expect(
-      within(dialog).queryByRole("button", { name: "Swap Overhead Press" })
-    ).toBeNull();
-    expect(
-      within(dialog).queryByRole("button", { name: "Swap Lateral Raises" })
-    ).toBeNull();
-    expect(
-      within(dialog).queryByRole("button", { name: "Swap Tricep Pushdown" })
-    ).toBeNull();
+    for (const name of ["Overhead Press", "Lateral Raises", "Tricep Pushdown"]) {
+      expect(within(dialog).queryByRole("button", { name: `Swap ${name}` })).toBeNull();
+    }
 
-    const swapBtn = within(dialog).getByRole("button", {
-      name: "Swap Bench Press",
-    });
+    const swapBtn = within(dialog).getByRole("button", { name: "Swap Bench Press" });
     expect(swapBtn.getAttribute("aria-expanded")).toBe("false");
     expect(within(dialog).queryByText("Select Alternative")).toBeNull();
 
     fireEvent.click(swapBtn);
     expect(swapBtn.getAttribute("aria-expanded")).toBe("true");
     expect(within(dialog).getByText("Select Alternative")).not.toBeNull();
-    expect(
-      within(dialog).getByRole("button", { name: "Dumbbell Press" })
-    ).not.toBeNull();
-    expect(
-      within(dialog).getByRole("button", { name: "Incline Press" })
-    ).not.toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Dumbbell Press" })).not.toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Incline Press" })).not.toBeNull();
 
     fireEvent.click(swapBtn);
     expect(swapBtn.getAttribute("aria-expanded")).toBe("false");
@@ -147,18 +143,9 @@ describe("DayDetailModal", () => {
   it("does not mutate a deeply frozen details prop and updates only when parent provides new immutable details", async () => {
     const frozenDetails = deepFreeze(makeDayDetails());
     const onReplaceExercise = vi.fn().mockResolvedValue(undefined);
-
-    const { rerender } = render(
-      <DayDetailModal
-        isOpen
-        onClose={vi.fn()}
-        details={frozenDetails}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
+    const { rerender, props } = renderModal({ details: frozenDetails, onReplaceExercise });
 
     fireEvent.click(screen.getByRole("button", { name: "Swap Bench Press" }));
-
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Dumbbell Press" }));
       await Promise.resolve();
@@ -167,59 +154,35 @@ describe("DayDetailModal", () => {
     expect(onReplaceExercise).toHaveBeenCalledTimes(1);
     expect(onReplaceExercise).toHaveBeenCalledWith(0, "Dumbbell Press");
     expect(frozenDetails.exercises[0].name).toBe("Bench Press");
-    expect(
-      screen.getByRole("heading", { name: "Bench Press" })
-    ).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Bench Press" })).not.toBeNull();
 
     const updatedDetails = deepFreeze({
       ...frozenDetails,
       exercises: frozenDetails.exercises.map((exercise, idx) =>
         idx === 0
-          ? {
-              ...exercise,
-              name: "Dumbbell Press",
-              alternatives: ["Incline Press", "Bench Press"],
-            }
+          ? { ...exercise, name: "Dumbbell Press", alternatives: ["Incline Press", "Bench Press"] }
           : exercise
       ),
     });
 
-    rerender(
-      <DayDetailModal
-        isOpen
-        onClose={vi.fn()}
-        details={updatedDetails}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
-
-    expect(
-      screen.getByRole("heading", { name: "Dumbbell Press" })
-    ).not.toBeNull();
-    expect(
-      screen.queryByRole("heading", { name: "Bench Press" })
-    ).toBeNull();
+    rerender(<DayDetailModal {...props} details={updatedDetails} />);
+    expect(screen.getByRole("heading", { name: "Dumbbell Press" })).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "Bench Press" })).toBeNull();
   });
 
   it("shows pending state, blocks close actions, and guards against concurrent double-clicks while swapping", async () => {
     const deferred = createDeferred();
     const onReplaceExercise = vi.fn().mockReturnValue(deferred.promise);
-    const onClose = vi.fn();
+    const { onClose } = renderModal({
+      details: deepFreeze(makeDayDetails()),
+      onReplaceExercise,
+    });
 
-    render(
-      <DayDetailModal
-        isOpen
-        onClose={onClose}
-        details={deepFreeze(makeDayDetails())}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
-
-    const swapToggle = screen.getByRole("button", { name: "Swap Bench Press" });
+    const swapToggle = screen.getByRole<HTMLButtonElement>("button", { name: "Swap Bench Press" });
     fireEvent.click(swapToggle);
 
-    const dumbbellBtn = screen.getByRole("button", { name: "Dumbbell Press" });
-    const inclineBtn = screen.getByRole("button", { name: "Incline Press" });
+    const dumbbellBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Dumbbell Press" });
+    const inclineBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Incline Press" });
 
     fireEvent.click(dumbbellBtn);
     fireEvent.click(dumbbellBtn);
@@ -228,24 +191,24 @@ describe("DayDetailModal", () => {
     expect(onReplaceExercise).toHaveBeenCalledTimes(1);
     expect(onReplaceExercise).toHaveBeenCalledWith(0, "Dumbbell Press");
 
-    const swappingBtn = screen.getByRole("button", { name: /swapping/i });
+    const swappingBtn = screen.getByRole<HTMLButtonElement>("button", { name: /swapping/i });
     expect(swappingBtn.getAttribute("aria-busy")).toBe("true");
     expect(swappingBtn.disabled).toBe(true);
     expect(inclineBtn.disabled).toBe(true);
     expect(inclineBtn.getAttribute("aria-busy")).toBe("false");
     expect(swapToggle.disabled).toBe(true);
 
-    const closeBtn = screen.getByRole("button", { name: "CLOSE" });
+    const closeBtn = screen.getByRole<HTMLButtonElement>("button", { name: "CLOSE" });
     expect(closeBtn.disabled).toBe(true);
     fireEvent.click(closeBtn);
     fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
     const overlay = screen.getByRole("dialog").parentElement;
-    fireEvent.click(overlay);
+    expect(overlay).not.toBeNull();
+    if (overlay) {
+      fireEvent.click(overlay);
+    }
     expect(onClose).not.toHaveBeenCalled();
-
-    expect(
-      screen.getByRole("heading", { name: "Bench Press" })
-    ).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Bench Press" })).not.toBeNull();
 
     await act(async () => {
       deferred.resolve();
@@ -267,18 +230,9 @@ describe("DayDetailModal", () => {
       .fn()
       .mockRejectedValueOnce(new Error("Save rejected by server"))
       .mockResolvedValueOnce(undefined);
-    const onClose = vi.fn();
+    const { onClose } = renderModal({ details, onReplaceExercise });
 
-    render(
-      <DayDetailModal
-        isOpen
-        onClose={onClose}
-        details={details}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
-
-    const swapToggle = screen.getByRole("button", { name: "Swap Bench Press" });
+    const swapToggle = screen.getByRole<HTMLButtonElement>("button", { name: "Swap Bench Press" });
     fireEvent.click(swapToggle);
     fireEvent.click(screen.getByRole("button", { name: "Dumbbell Press" }));
 
@@ -286,20 +240,17 @@ describe("DayDetailModal", () => {
     expect(alert.textContent).toContain("Save rejected by server");
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).not.toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Bench Press" })
-    ).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Bench Press" })).not.toBeNull();
     expect(details.exercises[0].name).toBe("Bench Press");
 
-    const dumbbellBtn = screen.getByRole("button", { name: "Dumbbell Press" });
+    const dumbbellBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Dumbbell Press" });
     expect(dumbbellBtn.disabled).toBe(false);
     expect(dumbbellBtn.getAttribute("aria-busy")).toBe("false");
     expect(swapToggle.disabled).toBe(false);
-    expect(screen.getByRole("button", { name: "CLOSE" }).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "CLOSE" }).disabled).toBe(false);
 
-    const retryBtn = within(alert).getByRole("button", { name: "Retry" });
     await act(async () => {
-      fireEvent.click(retryBtn);
+      fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
       await Promise.resolve();
     });
 
@@ -312,77 +263,36 @@ describe("DayDetailModal", () => {
   });
 
   it("resets expanded panel and swap error when closed and reopened", async () => {
-    const onReplaceExercise = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("Temporary failure"));
-    const onClose = vi.fn();
-
-    const { rerender } = render(
-      <DayDetailModal
-        isOpen
-        onClose={onClose}
-        details={makeDayDetails()}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
+    const onReplaceExercise = vi.fn().mockRejectedValueOnce(new Error("Temporary failure"));
+    const { rerender, onClose, props } = renderModal({ onReplaceExercise });
 
     fireEvent.click(screen.getByRole("button", { name: "Swap Bench Press" }));
     fireEvent.click(screen.getByRole("button", { name: "Dumbbell Press" }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Temporary failure");
+    expect((await screen.findByRole("alert")).textContent).toContain("Temporary failure");
 
     fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    rerender(
-      <DayDetailModal
-        isOpen={false}
-        onClose={onClose}
-        details={makeDayDetails()}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
-    rerender(
-      <DayDetailModal
-        isOpen
-        onClose={onClose}
-        details={makeDayDetails()}
-        onReplaceExercise={onReplaceExercise}
-      />
-    );
+    rerender(<DayDetailModal {...props} isOpen={false} />);
+    rerender(<DayDetailModal {...props} isOpen />);
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("Select Alternative")).toBeNull();
     expect(
-      screen
-        .getByRole("button", { name: "Swap Bench Press" })
-        .getAttribute("aria-expanded")
+      screen.getByRole("button", { name: "Swap Bench Press" }).getAttribute("aria-expanded")
     ).toBe("false");
   });
 
   it("renders status banner and disables alternative selection when isSyncPending is true", () => {
-    const onReplaceExercise = vi.fn();
+    const { onReplaceExercise } = renderModal({ isSyncPending: true, isSyncFailed: false });
 
-    render(
-      <DayDetailModal
-        isOpen
-        onClose={vi.fn()}
-        details={makeDayDetails()}
-        onReplaceExercise={onReplaceExercise}
-        isSyncPending
-        isSyncFailed={false}
-      />
-    );
-
-    const status = screen.getByRole("status");
-    expect(status.textContent).toContain("Still syncing your cloud data...");
+    expect(screen.getByRole("status").textContent).toContain("Still syncing your cloud data...");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry Sync" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Swap Bench Press" }));
-    const dumbbellBtn = screen.getByRole("button", { name: "Dumbbell Press" });
-    const inclineBtn = screen.getByRole("button", { name: "Incline Press" });
+    const dumbbellBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Dumbbell Press" });
+    const inclineBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Incline Press" });
 
     expect(dumbbellBtn.disabled).toBe(true);
     expect(inclineBtn.disabled).toBe(true);
@@ -392,35 +302,22 @@ describe("DayDetailModal", () => {
   });
 
   it("renders alert with Retry Sync and disables alternative selection when isSyncFailed is true", () => {
-    const onReplaceExercise = vi.fn();
-    const onRetrySync = vi.fn();
-
-    render(
-      <DayDetailModal
-        isOpen
-        onClose={vi.fn()}
-        details={makeDayDetails()}
-        onReplaceExercise={onReplaceExercise}
-        isSyncPending={false}
-        isSyncFailed
-        syncError={new Error("Cloud unreachable")}
-        onRetrySync={onRetrySync}
-      />
-    );
+    const { onReplaceExercise, onRetrySync } = renderModal({
+      isSyncPending: true,
+      isSyncFailed: true,
+      syncError: new Error("Cloud unreachable"),
+    });
 
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Cloud unreachable");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText(/still syncing/i)).toBeNull();
 
-    const retrySyncBtn = within(alert).getByRole("button", {
-      name: "Retry Sync",
-    });
-    fireEvent.click(retrySyncBtn);
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry Sync" }));
     expect(onRetrySync).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Swap Bench Press" }));
-    const dumbbellBtn = screen.getByRole("button", { name: "Dumbbell Press" });
+    const dumbbellBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Dumbbell Press" });
     expect(dumbbellBtn.disabled).toBe(true);
 
     fireEvent.click(dumbbellBtn);
