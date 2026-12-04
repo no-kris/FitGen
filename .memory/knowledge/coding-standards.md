@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-02
+updated: 2026-12-04
 source: observed
 ---
 
@@ -37,12 +37,14 @@ edge functions in `api/`. Vitest + React Testing Library for tests. No router, n
 | `src/features/<domain>` | feature UI + `helpers/` (`workout`, `dashboard`, `onboarding`, `auth`, `profile`) |
 | `src/hooks` | stateful logic, one hook per file |
 | `src/services` | external boundaries (`firebase/`, `api/`, `storage/`) |
-| `src/utils` | pure functions, no React |
+| `src/utils` | pure client functions, no React (`formatTimer`, `getErrorMessage`, `getUserToken`, plan generators) |
+| `src/shared` | pure helpers shared across `src/` and `api/` (`validation`, `parseRestSeconds`, `parseSetsCount`, `normalizeProfileText`, `formatRetryWait`) |
 | `src/context` | context creation + guard hook (`AuthContext`, `DataContext`, `ToastContext`) |
 | `api/` | deployable endpoints only; shared helpers prefixed `_` |
 | `tests/api/` | Vitest suites for `api/` endpoints and helpers (kept outside `api/` so Vercel never deploys them) |
 
 New behavior goes under `features/`. `components/ui` MUST stay domain-agnostic.
+Before writing a local pure helper (error extraction, formatting, parsing, validation), check `src/utils/` and `src/shared/` first. If a pure helper is needed by two or more modules, extract it once into `src/utils/` (client-only) or `src/shared/` (shared with `api/`) and import it — never duplicate local copies across components or hooks.
 
 ## Domain contract
 
@@ -155,6 +157,7 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
   existing patterns: `isGenerating` in `ProfileSetupForm`, `isLoading` in
   `FeedbackModal`.
 - No `alert()` or `confirm()` in new code; use `useToastContext()` (`Toast`) for transient feedback and render errors and confirmations inline or in `Modal`.
+- Extract user-facing error messages via `getErrorMessage(error, fallback)` from `src/utils/getErrorMessage.ts`. Do not re-declare local `getErrorMessage` / `resolveErrorMessage` helpers in components or hooks.
 - Services catch, log, and rethrow so callers can decide. Never swallow an error in
   an empty `catch`; if it is genuinely ignorable, comment why (see the `Haptics`
   call in `WorkoutCard`).

@@ -12,13 +12,13 @@ vi.mock("./features/dashboard/PlanDashboard", () => ({
   },
 }));
 
-vi.mock("./components/screens/LogsScreen", () => ({
+vi.mock("./features/logs/LogsScreen", () => ({
   default: function MockLogsScreen() {
     return null;
   },
 }));
 
-vi.mock("./components/screens/ProfileScreen", () => ({
+vi.mock("./features/profile/ProfileScreen", () => ({
   default: function MockProfileScreen() {
     return null;
   },
@@ -38,8 +38,8 @@ vi.mock("./features/workout/ActiveWorkout", () => ({
 
 import WelcomeScreen from "./features/onboarding/WelcomeScreen";
 import PlanDashboard from "./features/dashboard/PlanDashboard";
-import LogsScreen from "./components/screens/LogsScreen";
-import ProfileScreen from "./components/screens/ProfileScreen";
+import LogsScreen from "./features/logs/LogsScreen";
+import ProfileScreen from "./features/profile/ProfileScreen";
 import ProfileSetupForm from "./features/onboarding/ProfileSetupForm";
 import ActiveWorkout from "./features/workout/ActiveWorkout";
 import {

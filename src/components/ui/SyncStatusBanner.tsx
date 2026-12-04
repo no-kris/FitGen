@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { Loader2 } from "lucide-react";
+import getErrorMessage from "../../utils/getErrorMessage";
 import Button from "./Button";
 
 export interface SyncStatusBannerProps {
@@ -14,16 +15,6 @@ export interface SyncStatusBannerProps {
 
 const DEFAULT_PENDING_MESSAGE = "Syncing your cloud data...";
 const DEFAULT_ERROR_MESSAGE = "Failed to sync your cloud data.";
-
-function resolveErrorMessage(
-  error: Error | { message?: string } | null | undefined,
-  fallback: string
-): string {
-  if (typeof error?.message === "string" && error.message.trim().length > 0) {
-    return error.message;
-  }
-  return fallback;
-}
 
 function appendClassName(base: string, extra: string): string {
   const trimmed = extra.trim();
@@ -49,7 +40,7 @@ export default function SyncStatusBanner({
         )}
       >
         <span className="text-lg font-bold">
-          {resolveErrorMessage(error, fallbackErrorMessage)}
+          {getErrorMessage(error, fallbackErrorMessage)}
         </span>
         <Button
           type="button"

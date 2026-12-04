@@ -1,7 +1,21 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { Loader2 } from "lucide-react";
-import Modal from "../../components/ui/Modal";
 import Button from "../../components/ui/Button";
+import Modal from "../../components/ui/Modal";
+import SyncStatusBanner from "../../components/ui/SyncStatusBanner";
+import type { ModalBaseProps } from "../../types";
+import getErrorMessage from "../../utils/getErrorMessage";
+
+const FALLBACK_RESET_ERROR = "Failed to reset program. Please try again.";
+
+export interface ResetProgramModalProps
+  extends Pick<ModalBaseProps, "isOpen" | "onClose"> {
+  onConfirmReset: () => Promise<unknown> | void;
+  isSyncPending?: boolean;
+  isSyncFailed?: boolean;
+  syncError?: Error | { message?: string } | null;
+  onRetrySync?: () => void;
+}
 
 export default function ResetProgramModal({
   isOpen,
@@ -11,12 +25,12 @@ export default function ResetProgramModal({
   isSyncFailed = false,
   syncError = null,
   onRetrySync,
-}) {
-  const [isResetting, setIsResetting] = useState(false);
-  const [resetError, setResetError] = useState(null);
-  const isResettingRef = useRef(false);
+}: ResetProgramModalProps): ReactElement {
+  const [isResetting, setIsResetting] = useState<boolean>(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const isResettingRef = useRef<boolean>(false);
 
-  const handleClose = () => {
+  const handleClose = (): void => {
     if (isResettingRef.current || isResetting) {
       return;
     }
@@ -24,7 +38,7 @@ export default function ResetProgramModal({
     onClose();
   };
 
-  const handleConfirm = async () => {
+  const handleConfirm = async (): Promise<void> => {
     if (isResettingRef.current || isSyncPending || isSyncFailed) {
       return;
     }
@@ -34,10 +48,8 @@ export default function ResetProgramModal({
     try {
       await onConfirmReset();
       onClose();
-    } catch (error) {
-      setResetError(
-        error?.message || "Failed to reset program. Please try again."
-      );
+    } catch (error: unknown) {
+      setResetError(getErrorMessage(error, FALLBACK_RESET_ERROR));
     } finally {
       isResettingRef.current = false;
       setIsResetting(false);
@@ -52,32 +64,13 @@ export default function ResetProgramModal({
           and profile will be cleared, but your workout history will be
           preserved.
         </p>
-        {isSyncFailed && (
-          <div
-            role="alert"
-            className="alert-error flex items-center justify-between gap-3"
-          >
-            <span className="text-lg font-bold">
-              {syncError?.message || "Failed to sync your cloud data."}
-            </span>
-            <Button
-              type="button"
-              text="Retry Sync"
-              onClick={() => onRetrySync?.()}
-              className="button btn-primary text-base font-bold uppercase p-2 letter-spacing-2 shrink-0"
-            />
-          </div>
-        )}
-        {!isSyncFailed && isSyncPending && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="card p-3 flex items-center justify-center gap-2 text-muted text-lg font-bold"
-          >
-            <Loader2 className="animate-spin" size={16} aria-hidden="true" />
-            <span>Still syncing your cloud data...</span>
-          </div>
-        )}
+        <SyncStatusBanner
+          isSyncPending={isSyncPending}
+          isSyncFailed={isSyncFailed}
+          error={syncError}
+          onRetrySync={onRetrySync}
+          pendingMessage="Still syncing your cloud data..."
+        />
         {!isResetting && resetError && (
           <div role="alert" className="alert-error text-lg font-bold">
             {resetError}
@@ -109,7 +102,7 @@ export default function ResetProgramModal({
                 "Reset Program"
               )
             }
-            onClick={handleConfirm}
+            onClick={() => void handleConfirm()}
             disabled={isResetting || isSyncPending || isSyncFailed}
             aria-busy={isResetting}
             className="button btn-danger w-full font-bold text-lg uppercase p-4 letter-spacing-2"

@@ -1,11 +1,32 @@
-import { useState } from "react";
-import Button from "../ui/Button";
+import { useState, type ReactElement } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import Button from "../../components/ui/Button";
 import { useDataContext } from "../../context/DataContext";
+import type { SetLog, WorkoutLogEntry } from "../../types";
 
-export default function LogsScreen() {
+interface LegacyWorkoutMeta {
+  weekNumber?: number;
+  dayName?: string;
+  focus?: string;
+  date?: string;
+}
+
+interface WorkoutExerciseLogItem {
+  name?: string;
+  exercise?: string;
+  sets: SetLog[] | number | string;
+  reps?: string | number;
+  weight?: string | number;
+}
+
+type LogsScreenEntry = Partial<Omit<WorkoutLogEntry, "logs">> & {
+  workout?: LegacyWorkoutMeta;
+  logs?: WorkoutExerciseLogItem[];
+};
+
+export default function LogsScreen(): ReactElement {
   const { workouts = [] } = useDataContext();
-  const [expandedKey, setExpandedKey] = useState(null);
+  const [expandedKey, setExpandedKey] = useState<string | number | null>(null);
 
   return (
     <>
@@ -17,7 +38,7 @@ export default function LogsScreen() {
           NO ENTRIES RECORDED
         </div>
       ) : (
-        workouts
+        (workouts as LogsScreenEntry[])
           .slice()
           .reverse()
           .map((entry, index) => {
@@ -56,49 +77,59 @@ export default function LogsScreen() {
                 <div className="mt-4 flex flex-col gap-2">
                   {isExpanded ? (
                     <Button
+                      type="button"
+                      text={undefined}
                       onClick={() => setExpandedKey(null)}
                       Icon={ArrowUp}
                       iconSize={16}
                       aria-label="Hide details"
+                      aria-expanded={true}
                     />
                   ) : (
                     <Button
+                      type="button"
                       onClick={() => setExpandedKey(entryKey)}
                       Icon={ArrowDown}
                       iconSize={16}
                       text="View Details"
+                      aria-expanded={false}
                       className="flex flex-col items-center gap-2"
                     />
                   )}
                   {isExpanded &&
-                    entry?.logs?.map((log, logIndex) => (
-                      <div key={logIndex} className="flex flex-col gap-1 mb-2">
-                        <div className="text-lg font-bold text-primary uppercase">
-                          {log.name || log.exercise}
-                        </div>
-                        <div className="text-base text-muted uppercase">
-                          {Array.isArray(log.sets) ? (
-                            <div className="flex flex-col">
-                              {log.sets
-                                .filter((s) => s.completed)
-                                .map((s, i) => (
+                    entry?.logs?.map((log, logIndex) => {
+                      const completedSets = Array.isArray(log.sets)
+                        ? log.sets.filter((s) => s.completed)
+                        : [];
+
+                      return (
+                        <div key={logIndex} className="flex flex-col gap-1 mb-2">
+                          <div className="text-lg font-bold text-primary uppercase">
+                            {log.name || log.exercise}
+                          </div>
+                          <div className="text-base text-muted uppercase">
+                            {Array.isArray(log.sets) ? (
+                              <div className="flex flex-col">
+                                {completedSets.map((s, i) => (
                                   <span key={i}>
                                     SET {i + 1}: {s.weight || 0}LBS x{" "}
                                     {s.reps || 0} REPS
                                   </span>
                                 ))}
-                              {log.sets.filter((s) => s.completed).length ===
-                                0 && <span>NO COMPLETED SETS</span>}
-                            </div>
-                          ) : (
-                            <span>
-                              {log.sets} SETS / {log.reps} REPS / {log.weight}{" "}
-                              LBS
-                            </span>
-                          )}
+                                {completedSets.length === 0 && (
+                                  <span>NO COMPLETED SETS</span>
+                                )}
+                              </div>
+                            ) : (
+                              <span>
+                                {log.sets} SETS / {log.reps} REPS / {log.weight}{" "}
+                                LBS
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
               </div>
             );

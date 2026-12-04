@@ -1,7 +1,7 @@
 import WelcomeScreen from "./features/onboarding/WelcomeScreen";
 import PlanDashboard from "./features/dashboard/PlanDashboard";
-import LogsScreen from "./components/screens/LogsScreen";
-import ProfileScreen from "./components/screens/ProfileScreen";
+import LogsScreen from "./features/logs/LogsScreen";
+import ProfileScreen from "./features/profile/ProfileScreen";
 import ProfileSetupForm from "./features/onboarding/ProfileSetupForm";
 import ActiveWorkout from "./features/workout/ActiveWorkout";
 

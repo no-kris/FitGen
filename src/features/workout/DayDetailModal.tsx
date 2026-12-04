@@ -3,6 +3,7 @@ import { Loader2, Shuffle } from "lucide-react";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import type { ModalBaseProps, PlanDay } from "../../types";
+import getErrorMessage from "../../utils/getErrorMessage";
 import ExerciseAlternativeList from "./ExerciseAlternativeList";
 
 export interface SwapTarget {
@@ -26,19 +27,6 @@ export interface DayDetailModalProps
 
 const DEFAULT_SWAP_ERROR_MESSAGE = "Failed to replace exercise. Please try again.";
 const DEFAULT_SYNC_ERROR_MESSAGE = "Failed to sync your cloud data.";
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (
-    error &&
-    typeof error === "object" &&
-    "message" in error &&
-    typeof error.message === "string" &&
-    error.message.trim().length > 0
-  ) {
-    return error.message;
-  }
-  return fallback;
-}
 
 export default function DayDetailModal({
   isOpen,

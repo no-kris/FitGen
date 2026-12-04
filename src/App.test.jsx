@@ -139,13 +139,13 @@ vi.mock("./features/onboarding/ProfileSetupForm", () => ({
   },
 }));
 
-vi.mock("./components/screens/ProfileScreen", () => ({
+vi.mock("./features/profile/ProfileScreen", () => ({
   default: function MockProfileScreen() {
     return <ContextCapture label="Profile View" />;
   },
 }));
 
-vi.mock("./components/screens/LogsScreen", () => ({
+vi.mock("./features/logs/LogsScreen", () => ({
   default: function MockLogsScreen() {
     return <ContextCapture label="Logs View" />;
   },

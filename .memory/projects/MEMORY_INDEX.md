@@ -15,7 +15,7 @@ task needs. Entries are newest first within each section.
 
 | Path | Covers | Status | Updated |
 | --- | --- | --- | --- |
-| `knowledge/coding-standards.md` | Style, domain contract, Definition of Done, refactor protocol | active | 2026-11-27 |
+| `knowledge/coding-standards.md` | Style, domain contract, Definition of Done, refactor protocol | active | 2026-12-04 |
 | `knowledge/design-system.md` | CSS tokens, typography scale, utility/component classes, Capacitor safe areas | active | 2026-11-27 |
 | `knowledge/testing.md` | Runner, layout, lean suites, required cases, isolation, CI | active | 2026-11-27 |
 
@@ -35,7 +35,7 @@ task needs. Entries are newest first within each section.
 
 | Path | Covers | Status | Updated |
 | --- | --- | --- | --- |
-| `references/` | _(no external references yet)_ | - | - |
+| `references/shared-utilities.md` | Existing reusable helpers in `src/utils/` and `src/shared/` (incl. `getErrorMessage`) | active | 2026-12-04 |
 
 ## How to add an entry
 
