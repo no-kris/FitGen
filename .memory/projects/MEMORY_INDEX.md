@@ -29,6 +29,7 @@ task needs. Entries are newest first within each section.
 
 | ID | Title | Status | Date |
 | --- | --- | --- | --- |
+| [ADR-006](decisions/006-skip-tester-for-ui-theme-refactors.md) | Skip `tester` role for pure UI & theme refactors | active | 2026-12-04 |
 | [ADR-005](decisions/005-shared-edge-safe-helpers-and-feature-layout.md) | Shared Edge-safe helpers & feature-first layout | active | 2026-12-04 |
 | [ADR-004](decisions/004-lightweight-strict-typescript-without-extra-frameworks.md) | Strict lightweight TypeScript without extra frameworks | active | 2026-12-04 |
 | [ADR-003](decisions/003-auth-required-firestore-as-source-of-truth.md) | Auth-required Firestore source of truth | active | 2026-12-04 |

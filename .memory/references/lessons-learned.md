@@ -36,3 +36,4 @@ Hard-won constraints discovered across refactors that are not obvious from readi
 
 - **Avoid over-engineered client reconciliation:** Multi-slice out-of-order optimistic write reconciliation ballooned `useUserData` to 953 LOC and its test file to 3,152 LOC. Straightforward awaited writes with focused pure state helpers cut complexity dramatically without losing reliability.
 - **Keep suites proportional:** Colocating compact `it.each(...)` tables and small fixture factories avoids multi-thousand-line test files that couple to internal temp IDs or hook call counts.
+- **Skip `tester` for UI/theme-only refactors (ADR-006):** Pure styling and visual theme changes do not need TDD red/green `tester` runs — testing CSS classes or visual styles in jsdom adds brittle bloat. Rely on `verifier`'s full `npm test` run for regression checks, and invoke `tester` only when an approved UI spec intentionally changes copy or ARIA semantics already asserted by existing tests.
