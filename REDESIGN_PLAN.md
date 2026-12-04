@@ -191,10 +191,18 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 ---
 
-## Execution Notes (Multi-Agent Workflow)
+## Execution Notes (Multi-Agent Workflow — `ui-redesign` Branch)
 
-- Run one phase at a time through `orchestrator`, referencing the target phase in this file.
+- Run one phase at a time through `orchestrator` on the `ui-redesign` branch, referencing the target phase in this file.
+- **Cosmetic-Only Mode is enabled on `ui-redesign`:** `orchestrator` skips `tester` (Stages 3, 4, and 7) for pure styling phases and relies on `verifier`'s `run_tests` to confirm zero regressions across existing tests.
 - Expected roles per phase:
-  - **Phase 1:** `ui` (design spec) → `styler` (`src/css/*`) + `implementer` (`package.json`, `src/main.tsx`, `index.html`) → `verifier` → `reviewer`.
-  - **Phases 2–5:** `ui` (spec) → `styler` (`src/css/*`) + `implementer` (JSX class/markup adjustments only) → `tester` (only if DOM structure/label tests need updates) → `verifier` → `reviewer`.
+  - **Phase 1:** `ui` (design spec) → `implementer` (`package.json`, `src/main.tsx`, `index.html`) + `styler` (`src/css/*`) → `verifier` (full `npm test`, lint, typecheck, build) → `reviewer`.
+  - **Phases 2–5:** `ui` (spec) → `implementer` (JSX markup/attribute updates only) + `styler` (`src/css/*` & class updates) → `verifier` → `reviewer`. Invoke `tester` **only** if an approved phase intentionally changes copy/ARIA asserted by existing tests (e.g., `[DONE]` → `Done` in `Schedule.test.tsx`).
 - After each phase, visually inspect on mobile viewport (`390×844`) via `npm run dev -- --host 0.0.0.0` before advancing to the next phase.
+
+### Pre-Merge Checklist (Before Merging `ui-redesign` → `iphone`)
+
+- [ ] Revert the branch-only orchestrator override so `iphone` keeps strict TDD:
+  `git checkout iphone -- .agents/agents/orchestrator.md`
+- [ ] Verify `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` all pass cleanly.
+- [ ] Visually verify all screens on iOS simulator/device (`npx cap sync ios`) before merging into `iphone`.
