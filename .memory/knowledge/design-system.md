@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-27
+updated: 2026-12-04
 source: observed
 ---
 
@@ -13,7 +13,7 @@ exclusively through global CSS in `src/css/` by the `styler` agent.
 
 ## 1. Core Principles
 
-- **Single CSS entrypoint**: `main.jsx` imports `src/css/index.css`.
+- **Single CSS entrypoint**: `main.tsx` imports `src/css/index.css`.
   - `src/css/index.css` `@import`s `./utils.css` and `./animations.css`.
   - Components **MUST NOT** import CSS files directly.
 - **No inline styles**: Always define or use classes. Never use `style={{ ... }}` on JSX elements.

@@ -18,19 +18,19 @@ Quick lookup of existing pure helpers under `src/utils/` and `src/shared/`. Chec
 | `src/utils/generateInitialPlan.ts` | `default generateInitialPlan(...)` | Sends structured profile payloads to `/api/generatePlan` via `callModel`. |
 | `src/utils/generateNextWeekPlan.ts` | `default generateNextWeekPlan(...)` | Sends structured progression payloads to `/api/generateWeek` via `callModel`. |
 
-*(Note: `src/utils/parseRestSeconds.js`, `src/utils/parseSetsCount.js`, and `src/utils/normalizeProfileText.js` are thin re-exports of `src/shared/`.)*
+*(Note: `src/utils/parseRestSeconds.ts`, `src/utils/parseSetsCount.ts`, and `src/utils/normalizeProfileText.ts` are thin re-exports of `src/shared/`.)*
 
 ## Cross-Boundary Shared Helpers (`src/shared/`)
 
-Pure `.js` modules shared between client (`src/`) and Vercel edge functions (`api/`):
+Zero-import, Edge-safe `.ts` modules shared between client (`src/`) and Vercel edge functions (`api/`):
 
 | Module | Exports | Purpose |
 | --- | --- | --- |
-| `src/shared/validation.js` | `isPlainObject`, `normalizeWeekday` | Plain-object guard and weekday normalization. |
-| `src/shared/parseRestSeconds.js` | `default` / named `parseRestSeconds` | Parses rest-interval strings into numeric seconds. |
-| `src/shared/parseSetsCount.js` | `default` / named `parseSetsCount` | Parses set-count strings/numbers safely. |
-| `src/shared/normalizeProfileText.js` | `default` / named `normalizeProfileText` | Normalizes user profile text fields. |
-| `src/shared/formatRetryWait.js` | `default` / named `formatRetryWait` | Formats retry wait intervals for user-facing messages. |
+| `src/shared/validation.ts` | `isPlainObject`, `normalizeWeekday` | Plain-object guard and weekday normalization. |
+| `src/shared/parseRestSeconds.ts` | `default` / named `parseRestSeconds` | Parses rest-interval strings into numeric seconds. |
+| `src/shared/parseSetsCount.ts` | `default` / named `parseSetsCount` | Parses set-count strings/numbers safely. |
+| `src/shared/normalizeProfileText.ts` | `default` / named `normalizeProfileText` | Normalizes user profile text fields. |
+| `src/shared/formatRetryWait.ts` | `default` / named `formatRetryWait` | Formats retry wait intervals for user-facing messages. |
 
 ## Maintenance
 

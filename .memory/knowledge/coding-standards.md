@@ -23,7 +23,7 @@ A change is done when all of these hold:
 
 ## Stack
 
-React 19 + Vite 7 in JavaScript (`.js` / `.jsx`) with incremental lightweight TypeScript (`.ts` / `.tsx`, `allowJs: true`). Prefer plain `interface` and `type` definitions for domain data, props, and hook return values; avoid deep generics and over-typed mocks. Firebase 12
+React 19 + Vite 7 in strict lightweight TypeScript (`.ts` / `.tsx`, `strict: true`, no `allowJs` in `src/` and `api/`; remaining `*.test.js` suites still run in Vitest). Prefer plain `interface` and `type` definitions for domain data, props, and hook return values; avoid deep generics, `any`, and over-typed mocks. Firebase 12
 (auth + Firestore), Capacitor 8 (mobile), `lucide-react` (icons). Vercel
 edge functions in `api/`. Vitest + React Testing Library for tests. No router, no Tailwind, no path aliases.
 
@@ -31,10 +31,10 @@ edge functions in `api/`. Vitest + React Testing Library for tests. No router, n
 
 | Path | Holds |
 | --- | --- |
-| `src/components/ui` | domain-agnostic primitives (`Button`, `Modal`, `TextInput`, `Toast`, `ToastProvider`) |
+| `src/components/ui` | domain-agnostic primitives (`Button`, `Modal`, `NavIcon`, `TextInput`, `Toast`, `ToastProvider`) |
 | `src/components/layout` | app chrome (`Layout`) |
-| `src/components/screens` | full-screen views wired to context |
-| `src/features/<domain>` | feature UI + `helpers/` (`workout`, `dashboard`, `onboarding`, `auth`, `profile`) |
+| `src/features/<domain>` | feature screens, UI, `components/`, and `helpers/` (`auth`, `dashboard`, `logs`, `onboarding`, `profile`, `workout`) |
+| `src/types` | canonical domain, API, and app TypeScript interfaces (`profile`, `plan`, `workout`, `api`, `app`) |
 | `src/hooks` | stateful logic, one hook per file |
 | `src/services` | external boundaries (`firebase/`, `api/`, `storage/`) |
 | `src/utils` | pure client functions, no React (`formatTimer`, `getErrorMessage`, `getUserToken`, plan generators) |
@@ -48,22 +48,22 @@ Before writing a local pure helper (error extraction, formatting, parsing, valid
 
 ## Domain contract
 
-Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) and `localStorage` (`fitgen:active:v1`) are the contract for every module that consumes plan, profile, or workout data (until dedicated type definitions land in `src/types/`).
+Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) and `localStorage` (`fitgen:active:v1`) are the contract for every module that consumes plan, profile, or workout data, typed in `src/types/`.
 
 - Field names are canonical: `duration`, `selectedDays`, `weeks`, `exclusions`,
   `priorities`, `weeks[].schedule[].exercises`. No aliases or synonyms - a
   `sessionDuration` alias was how the week-2 generator previously lost its input.
-- The model's JSON schema snippet lives once in `api/_prompts.js` (`buildPlanSchemaSnippet`)
+- The model's JSON schema snippet lives once in `api/_prompts.ts` (`buildPlanSchemaSnippet`)
   and is shared by both server prompt builders. Prompts MUST NOT redeclare the shape inline.
-- Model output is untrusted input: run `api/_validatePlan.js` (`validatePlan()`) on the
-  server before returning a plan. `api/_extractJsonFromText.js` (`extractJsonFromText`)
+- Model output is untrusted input: run `api/_validatePlan.ts` (`validatePlan()`) on the
+  server before returning a plan. `api/_extractJsonFromText.ts` (`extractJsonFromText`)
   guarantees parseable JSON, not correct JSON.
 - Every exercise SHOULD carry a stable `id`; do not use array index as identity.
 
 ## Naming
 
-- Components `PascalCase.jsx` / `PascalCase.tsx`; everything else `camelCase.js` / `camelCase.ts`.
-- `.jsx` / `.tsx` only when the module returns JSX (use plain `.js` / `.ts` for non-JSX config/context modules like `src/views.js` and `onboardingSteps.js`).
+- Components `PascalCase.tsx`; everything else `camelCase.ts` (legacy `*.test.js` suites may stay JS until touched).
+- `.tsx` only when the module returns JSX (use plain `.ts` for non-JSX config/context modules like `src/views.ts` and `onboardingSteps.ts`).
 - One component per file, `export default function Name(...)`.
 - Hooks: named export, `export function useThing()`.
 - Services: named export of an object, `export const xService = { ... }`.
@@ -95,11 +95,11 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
 
 ## State and data flow
 
-- Split providers in `App.jsx`: `<ToastProvider>` (`useToastContext()`) wraps outer `AuthContext.Provider` (`useAuthContext()`) and inner `DataContext.Provider` (`useDataContext()`), each memoized with `useMemo` and throwing when consumed outside its provider.
-- Canonical `DataContext` fields: `profile`, `plan`, `workouts`, `status` (`"loading" | "ready" | "error"`), and `error` (prefer these over legacy `userData` / `isSynced` / `syncError` aliases in new or updated code).
+- Split providers in `App.tsx`: `<ToastProvider>` (`useToastContext()`) wraps outer `AuthContext.Provider` (`useAuthContext()`) and inner `DataContext.Provider` (`useDataContext()`), each memoized with `useMemo` and throwing when consumed outside its provider.
+- Canonical `DataContext` fields: `profile`, `plan`, `workouts`, `status` (`"loading" | "ready" | "error"`), and `error`.
 - Screens read context and call handlers. Shape surgery on user data belongs in a
-  hook or in `App.jsx`, never in a leaf component.
-- Register screens in `src/views.js` (`VIEWS`, `VIEW_REGISTRY`, `getViewConfig`); do not add another `view ===` branch.
+  hook or in `App.tsx`, never in a leaf component.
+- Register screens in `src/views.ts` (`VIEWS`, `VIEW_REGISTRY`, `getViewConfig`); do not add another `view ===` branch.
 - Guard Firestore writes on `user` (authenticated non-anonymous user required), and `await` or
   `.catch()` every new write so failures surface.
 - `localStorage` mirrors the cloud; it is not a second source of truth, and it is
@@ -114,7 +114,7 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
 
 ## Styling
 
-- Global CSS only: `main.jsx` imports `css/index.css`, which `@import`s `utils.css`
+- Global CSS only: `main.tsx` imports `css/index.css`, which `@import`s `utils.css`
   and `animations.css`. Components MUST NOT import CSS.
 - Utilities and `:root` design tokens live in `utils.css`; component classes (`.card`, `.button`, `.input`,
   `.view-container`, `.toast`) live in `index.css`. Add a class rather than an inline style.
@@ -137,12 +137,12 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
 - All model traffic goes through `src/services/api/callModel.ts` (calling dedicated
   endpoints such as `/api/generatePlan` and `/api/generateWeek` with the 3-attempt
   retry policy for retryable `5xx`/`422`/network/timeout failures — never retrying
-  `4xx` or `503 RATE_LIMIT_UNAVAILABLE`); JSON extraction (`api/_extractJsonFromText.js`),
-  plan validation (`api/_validatePlan.js`), and strict fail-closed per-user Upstash
-  rate limiting (`api/_rateLimit.js`) happen on the server.
+  `4xx` or `503 RATE_LIMIT_UNAVAILABLE`); JSON extraction (`api/_extractJsonFromText.ts`),
+  plan validation (`api/_validatePlan.ts`), and strict fail-closed per-user Upstash
+  rate limiting (`api/_rateLimit.ts`) happen on the server.
 - Endpoints stay wrapped in `withAuth()` and return `createJsonResponse()`.
-- Prompts live server-side in `api/_prompts.js`, never in `src/` (client utilities in
-  `src/utils/*Plan.js` send structured payloads only).
+- Prompts live server-side in `api/_prompts.ts`, never in `src/` (client utilities in
+  `src/utils/*Plan.ts` send structured payloads only).
 
 ## Accessibility
 
