@@ -1,18 +1,7 @@
-import { beforeAll, describe, expect, it } from "vitest";
-
-const promptsUrl = new URL("../../api/_prompts.js", import.meta.url).href;
-let promptsModule = null;
-
-beforeAll(async () => {
-  try {
-    promptsModule = await import(/* @vite-ignore */ promptsUrl);
-  } catch {
-    promptsModule = null;
-  }
-});
+import { describe, expect, it } from "vitest";
+import * as promptsModule from "../../api/_prompts";
 
 function getPrompts() {
-  expect(promptsModule, "api/_prompts.js must exist").not.toBeNull();
   return promptsModule;
 }
 

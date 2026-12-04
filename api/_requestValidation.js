@@ -1,6 +1,6 @@
 import { resolveDurationMinutes } from "./_prompts.js";
-import { isPlainObject, normalizeWeekday } from "../src/shared/validation.js";
-import { normalizeProfileText } from "../src/shared/normalizeProfileText.js";
+import { isPlainObject, normalizeWeekday } from "../src/shared/validation";
+import { normalizeProfileText } from "../src/shared/normalizeProfileText";
 
 const DURATION_STRING_PATTERN = /^\s*\d+(?:\.\d+)?\s*$/;
 const INTEGER_STRING_PATTERN = /^\s*\d+\s*$/;

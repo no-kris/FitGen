@@ -3,4 +3,4 @@ export {
   parseStrictRestSeconds,
   parseRestSeconds,
   parseRestSeconds as default,
-} from "../shared/parseRestSeconds.js";
+} from "../shared/parseRestSeconds";

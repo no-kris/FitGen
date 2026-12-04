@@ -1,35 +1,25 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
-
-async function tryImport(relativePath) {
-  try {
-    const url = new URL(relativePath, import.meta.url).href;
-    return await import(/* @vite-ignore */ url);
-  } catch {
-    return null;
-  }
-}
+import { describe, expect, it } from "vitest";
+import * as sharedRetry from "./formatRetryWait";
+import * as sharedSets from "./parseSetsCount";
+import * as sharedRest from "./parseRestSeconds";
+import * as sharedProfile from "./normalizeProfileText";
+import * as utilsSets from "../utils/parseSetsCount";
+import * as utilsRest from "../utils/parseRestSeconds";
+import * as utilsProfile from "../utils/normalizeProfileText";
+import * as promptsMod from "../../api/_prompts";
+import * as rateLimitMod from "../../api/_rateLimit";
+import * as generatePlanMod from "../../api/generatePlan";
+import * as generateWeekMod from "../../api/generateWeek";
+import * as validatePlanMod from "../../api/_validatePlan";
+import * as requestValidationMod from "../../api/_requestValidation";
 
 function readSourceWithoutComments(relativePath) {
   const filePath = fileURLToPath(new URL(relativePath, import.meta.url));
   expect(existsSync(filePath), `${relativePath} must exist`).toBe(true);
   const raw = readFileSync(filePath, "utf8");
   return raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-}
-
-let formatRetryWaitMod = null;
-
-beforeAll(async () => {
-  formatRetryWaitMod = await tryImport("./formatRetryWait.js");
-});
-
-function getFormatRetryWait() {
-  expect(
-    formatRetryWaitMod,
-    "src/shared/formatRetryWait.js must exist"
-  ).not.toBeNull();
-  return formatRetryWaitMod;
 }
 
 describe("src/shared/formatRetryWait", () => {
@@ -44,23 +34,13 @@ describe("src/shared/formatRetryWait", () => {
     [120, "2 minutes"],
     [1843, "31 minutes"],
   ])("formats %i seconds as %j", (seconds, expected) => {
-    const { formatRetryWait, default: defaultExport } = getFormatRetryWait();
-    expect(defaultExport).toBe(formatRetryWait);
-    expect(formatRetryWait(seconds)).toBe(expected);
+    expect(sharedRetry.default).toBe(sharedRetry.formatRetryWait);
+    expect(sharedRetry.formatRetryWait(seconds)).toBe(expected);
   });
 });
 
-describe("single-source re-exports, Edge safety, and native ESM hygiene", () => {
-  it("shares identical function references across src/shared, src/utils, and api/ via native ESM", async () => {
-    const sharedRetry = getFormatRetryWait();
-    const sharedSets = await tryImport("./parseSetsCount.js");
-    const sharedProfile = await tryImport("./normalizeProfileText.js");
-    expect(sharedSets, "src/shared/parseSetsCount.js must exist").not.toBeNull();
-    expect(
-      sharedProfile,
-      "src/shared/normalizeProfileText.js must exist"
-    ).not.toBeNull();
-
+describe("single-source re-exports, Edge safety, and TypeScript migration hygiene", () => {
+  it("shares identical function references across src/shared, src/utils, and api/", () => {
     expect(sharedSets.DEFAULT_SETS_COUNT).toBe(3);
     expect(sharedSets.default).toBe(sharedSets.parseSetsCount);
     expect(sharedSets.parseSetsCount("3-4")).toBe(4);
@@ -70,47 +50,70 @@ describe("single-source re-exports, Edge safety, and native ESM hygiene", () => 
     expect(sharedProfile.normalizeProfileText(["  Knee ", "none"])).toBe("Knee");
     expect(sharedProfile.normalizeProfileText("")).toBe("None");
 
-    const utilsSets = await tryImport("../utils/parseSetsCount.js");
-    const utilsProfile = await tryImport("../utils/normalizeProfileText.js");
-    const promptsMod = await tryImport("../../api/_prompts.js");
-    const rateLimitMod = await tryImport("../../api/_rateLimit.js");
+    expect(utilsSets.default).toBe(sharedSets.parseSetsCount);
+    expect(utilsSets.parseSetsCount).toBe(sharedSets.parseSetsCount);
+    expect(utilsSets.DEFAULT_SETS_COUNT).toBe(sharedSets.DEFAULT_SETS_COUNT);
 
-    expect(utilsSets?.default).toBe(sharedSets.parseSetsCount);
-    expect(utilsSets?.parseSetsCount).toBe(sharedSets.parseSetsCount);
-    expect(utilsSets?.DEFAULT_SETS_COUNT).toBe(sharedSets.DEFAULT_SETS_COUNT);
+    expect(utilsRest.default).toBe(sharedRest.parseRestSeconds);
+    expect(utilsRest.parseRestSeconds).toBe(sharedRest.parseRestSeconds);
+    expect(utilsRest.parseStrictRestSeconds).toBe(sharedRest.parseStrictRestSeconds);
+    expect(utilsRest.DEFAULT_REST_SECONDS).toBe(sharedRest.DEFAULT_REST_SECONDS);
 
-    expect(utilsProfile?.default).toBe(sharedProfile.normalizeProfileText);
-    expect(utilsProfile?.normalizeProfileText).toBe(
+    expect(utilsProfile.default).toBe(sharedProfile.normalizeProfileText);
+    expect(utilsProfile.normalizeProfileText).toBe(
       sharedProfile.normalizeProfileText
     );
-    expect(promptsMod?.normalizeProfileText).toBe(
+    expect(promptsMod.normalizeProfileText).toBe(
       sharedProfile.normalizeProfileText
     );
-    expect(rateLimitMod?.formatRetryWait).toBe(sharedRetry.formatRetryWait);
+    expect(rateLimitMod.formatRetryWait).toBe(sharedRetry.formatRetryWait);
   });
 
-  it("loads all rewired api/ modules through native Node ESM without error", async () => {
+  it("loads all rewired api/ modules through Vitest static imports", () => {
     const apiModules = [
-      "../../api/generatePlan.js",
-      "../../api/generateWeek.js",
-      "../../api/_validatePlan.js",
-      "../../api/_requestValidation.js",
-      "../../api/_prompts.js",
-      "../../api/_rateLimit.js",
+      ["../../api/generatePlan", generatePlanMod],
+      ["../../api/generateWeek", generateWeekMod],
+      ["../../api/_validatePlan", validatePlanMod],
+      ["../../api/_requestValidation", requestValidationMod],
+      ["../../api/_prompts", promptsMod],
+      ["../../api/_rateLimit", rateLimitMod],
     ];
-    for (const relPath of apiModules) {
-      const mod = await tryImport(relPath);
-      expect(mod, `${relPath} must load via native ESM`).not.toBeNull();
+    for (const [label, mod] of apiModules) {
+      expect(mod, `${label} must load cleanly`).toBeTruthy();
+      expect(Object.keys(mod).length, `${label} must have exports`).toBeGreaterThan(0);
     }
   });
 
-  it("keeps all src/shared/*.js modules zero-import and Edge-safe", () => {
+  it("migrates src/shared/*.js and thin src/utils/*.js re-exports to .ts and removes old .js files", () => {
+    const migratedBasePaths = [
+      "./validation",
+      "./parseSetsCount",
+      "./parseRestSeconds",
+      "./normalizeProfileText",
+      "./formatRetryWait",
+      "../utils/parseSetsCount",
+      "../utils/parseRestSeconds",
+      "../utils/normalizeProfileText",
+    ];
+    for (const basePath of migratedBasePaths) {
+      expect(
+        existsSync(new URL(`${basePath}.ts`, import.meta.url)),
+        `${basePath}.ts must exist`
+      ).toBe(true);
+      expect(
+        existsSync(new URL(`${basePath}.js`, import.meta.url)),
+        `${basePath}.js must be removed`
+      ).toBe(false);
+    }
+  });
+
+  it("keeps all src/shared/*.ts modules zero-import and Edge-safe", () => {
     const sharedFiles = [
-      "./validation.js",
-      "./parseSetsCount.js",
-      "./parseRestSeconds.js",
-      "./normalizeProfileText.js",
-      "./formatRetryWait.js",
+      "./validation.ts",
+      "./parseSetsCount.ts",
+      "./parseRestSeconds.ts",
+      "./normalizeProfileText.ts",
+      "./formatRetryWait.ts",
     ];
     const forbidden = [
       /^\s*import\b/m,
@@ -163,7 +166,8 @@ describe("single-source re-exports, Edge safety, and native ESM hygiene", () => 
           /\bfunction\s+normalizeProfileText\b/,
         ],
       ],
-      ["../../api/_rateLimit.js", [/\bfunction\s+formatRetryWait\b/]],
+      ["../../api/_rateLimit.ts", [/\bfunction\s+formatRetryWait\b/]],
+      ["../../api/_rateLimitConfig.ts", [/\bfunction\s+formatRetryWait\b/]],
       ["../services/api/callModel.ts", [/\bfunction\s+formatRetryWait\b/]],
       ["../services/api/httpRetry.ts", [/\bfunction\s+formatRetryWait\b/]],
     ];

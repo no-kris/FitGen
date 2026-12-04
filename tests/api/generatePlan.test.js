@@ -1,20 +1,9 @@
 import { existsSync } from "node:fs";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { corsHeaders } from "../../api/_utils.js";
-
-const endpointUrl = new URL("../../api/generatePlan.js", import.meta.url).href;
-let endpointModule = null;
-
-beforeAll(async () => {
-  try {
-    endpointModule = await import(/* @vite-ignore */ endpointUrl);
-  } catch {
-    endpointModule = null;
-  }
-});
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { corsHeaders } from "../../api/_utils";
+import * as endpointModule from "../../api/generatePlan";
 
 function getEndpoint() {
-  expect(endpointModule, "api/generatePlan.js must exist").not.toBeNull();
   return endpointModule;
 }
 
@@ -136,8 +125,10 @@ describe("POST /api/generatePlan", () => {
     vi.restoreAllMocks();
   });
 
-  it("removes legacy api/callModel.js and configures edge runtime", () => {
+  it("removes legacy api/callModel.js, migrates generatePlan to .ts, and configures edge runtime", () => {
     expect(existsSync(new URL("../../api/callModel.js", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../../api/generatePlan.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/generatePlan.js", import.meta.url))).toBe(false);
     const { config, default: handler } = getEndpoint();
     expect(config).toEqual({ runtime: "edge" });
     expect(handler).toBeTypeOf("function");

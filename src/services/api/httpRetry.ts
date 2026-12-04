@@ -1,4 +1,4 @@
-import { formatRetryWait } from "../../shared/formatRetryWait.js";
+import { formatRetryWait } from "../../shared/formatRetryWait";
 import type { ApiErrorCode, ApiErrorResponse } from "../../types";
 
 export interface ApiErrorInit {

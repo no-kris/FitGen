@@ -1,4 +1,4 @@
-import { normalizeProfileText } from "../src/shared/normalizeProfileText.js";
+import { normalizeProfileText } from "../src/shared/normalizeProfileText";
 
 export { normalizeProfileText };
 

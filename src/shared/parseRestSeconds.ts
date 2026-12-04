@@ -8,18 +8,15 @@ const RANGE_PATTERN =
 const SINGLE_PATTERN =
   /^(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m)?$/;
 
-function unitMultiplier(unit) {
+function unitMultiplier(unit: string): number {
   return unit.startsWith("m") ? 60 : 1;
 }
 
 /**
  * Strictly parses a rest duration into a positive integer number of seconds,
  * returning null when invalid or non-positive.
- *
- * @param {unknown} input
- * @returns {number | null}
  */
-export function parseStrictRestSeconds(input) {
+export function parseStrictRestSeconds(input: unknown): number | null {
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 0) {
       return null;
@@ -75,11 +72,8 @@ export function parseStrictRestSeconds(input) {
 /**
  * Parses a rest duration into a positive integer number of seconds,
  * falling back to DEFAULT_REST_SECONDS (90) when invalid.
- *
- * @param {unknown} input
- * @returns {number}
  */
-export function parseRestSeconds(input) {
+export function parseRestSeconds(input: unknown): number {
   return parseStrictRestSeconds(input) ?? DEFAULT_REST_SECONDS;
 }
 

@@ -6,7 +6,7 @@ import {
   decodeJwtPayload,
   verifyFirebaseToken,
   withAuth,
-} from "../../api/_utils.js";
+} from "../../api/_utils";
 
 const toBase64Url = (str) =>
   Buffer.from(str, "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -35,8 +35,11 @@ const authedReq = (opts = {}) =>
   makeRequest({ headers: { Authorization: `Bearer ${VALID_TOKEN}` }, body: { a: 1 }, ...opts });
 
 describe("api/_utils cleanup & response helpers", () => {
-  it("removes api/debug.js so server model env vars are not exposed", () => {
+  it("removes api/debug.js and migrates api/_utils.js to api/_utils.ts + api/_firebaseAuth.ts", () => {
     expect(existsSync(new URL("../../api/debug.js", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../../api/_utils.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_firebaseAuth.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_utils.js", import.meta.url))).toBe(false);
   });
 
   it("exports CORS headers (including exposed rate-limit headers) and builds JSON responses", async () => {

@@ -1,4 +1,13 @@
-const WEEKDAY_MAP = Object.freeze({
+export type Weekday =
+  | "Monday"
+  | "Tuesday"
+  | "Wednesday"
+  | "Thursday"
+  | "Friday"
+  | "Saturday"
+  | "Sunday";
+
+const WEEKDAY_MAP: Readonly<Record<string, Weekday>> = Object.freeze({
   mon: "Monday",
   monday: "Monday",
   tue: "Tuesday",
@@ -21,21 +30,15 @@ const WEEKDAY_MAP = Object.freeze({
 
 /**
  * Checks whether a value is a non-null, non-array object.
- *
- * @param {unknown} value
- * @returns {value is Record<string, unknown>}
  */
-export function isPlainObject(value) {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /**
  * Normalizes a weekday name or common abbreviation into its canonical English name.
- *
- * @param {unknown} value
- * @returns {"Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday" | null}
  */
-export function normalizeWeekday(value) {
+export function normalizeWeekday(value: unknown): Weekday | null {
   if (typeof value !== "string") {
     return null;
   }

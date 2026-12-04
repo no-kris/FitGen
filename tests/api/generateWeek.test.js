@@ -1,19 +1,9 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { corsHeaders } from "../../api/_utils.js";
-
-const endpointUrl = new URL("../../api/generateWeek.js", import.meta.url).href;
-let endpointModule = null;
-
-beforeAll(async () => {
-  try {
-    endpointModule = await import(/* @vite-ignore */ endpointUrl);
-  } catch {
-    endpointModule = null;
-  }
-});
+import { existsSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { corsHeaders } from "../../api/_utils";
+import * as endpointModule from "../../api/generateWeek";
 
 function getEndpoint() {
-  expect(endpointModule, "api/generateWeek.js must exist").not.toBeNull();
   return endpointModule;
 }
 
@@ -178,7 +168,9 @@ describe("POST /api/generateWeek", () => {
     vi.restoreAllMocks();
   });
 
-  it("configures edge runtime and enforces withAuth guards (OPTIONS, 405, 401, 403)", async () => {
+  it("migrates generateWeek to .ts, configures edge runtime, and enforces withAuth guards (OPTIONS, 405, 401, 403)", async () => {
+    expect(existsSync(new URL("../../api/generateWeek.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/generateWeek.js", import.meta.url))).toBe(false);
     const { config, default: handler } = getEndpoint();
     expect(config).toEqual({ runtime: "edge" });
 

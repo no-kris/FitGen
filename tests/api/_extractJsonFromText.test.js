@@ -1,12 +1,15 @@
+import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import defaultExtract, { extractJsonFromText } from "../../api/_extractJsonFromText.js";
+import defaultExtract, { extractJsonFromText } from "../../api/_extractJsonFromText";
 
 describe("extractJsonFromText", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("exports extractJsonFromText as both named and default export", () => {
+  it("migrates api/_extractJsonFromText.js to .ts and exports named + default", () => {
+    expect(existsSync(new URL("../../api/_extractJsonFromText.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_extractJsonFromText.js", import.meta.url))).toBe(false);
     expect(extractJsonFromText).toBeTypeOf("function");
     expect(defaultExtract).toBe(extractJsonFromText);
   });

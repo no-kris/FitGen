@@ -1,12 +1,14 @@
+export type JsonContainer = Record<string, unknown> | unknown[];
+
 const CODE_FENCE_PATTERN = /```(?:json)?\s*([\s\S]*?)```/gi;
 const MAX_CANDIDATE_STARTS = 100;
 const MAX_SCAN_STEPS = 2_000_000;
 
-function tryParseJsonContainer(candidate) {
+function tryParseJsonContainer(candidate: string): JsonContainer | null {
   try {
-    const parsed = JSON.parse(candidate);
+    const parsed: unknown = JSON.parse(candidate);
     if (parsed !== null && typeof parsed === "object") {
-      return parsed;
+      return parsed as JsonContainer;
     }
   } catch {
     // Non-JSON candidate; caller will continue scanning fallbacks.
@@ -14,7 +16,7 @@ function tryParseJsonContainer(candidate) {
   return null;
 }
 
-function extractBalancedJson(text) {
+function extractBalancedJson(text: string): JsonContainer | null {
   let candidateAttempts = 0;
   let totalSteps = 0;
 
@@ -24,12 +26,15 @@ function extractBalancedJson(text) {
       continue;
     }
 
-    if (candidateAttempts >= MAX_CANDIDATE_STARTS || totalSteps >= MAX_SCAN_STEPS) {
+    if (
+      candidateAttempts >= MAX_CANDIDATE_STARTS ||
+      totalSteps >= MAX_SCAN_STEPS
+    ) {
       break;
     }
     candidateAttempts += 1;
 
-    const stack = [openChar === "{" ? "}" : "]"];
+    const stack: string[] = [openChar === "{" ? "}" : "]"];
     let inString = false;
     let escaped = false;
 
@@ -82,11 +87,8 @@ function extractBalancedJson(text) {
 /**
  * Extracts and parses a JSON object or array from untrusted LLM text output.
  * Pure, side-effect-free, and Edge Runtime compatible.
- *
- * @param {unknown} text
- * @returns {Object | Array | null}
  */
-export function extractJsonFromText(text) {
+export function extractJsonFromText(text: unknown): JsonContainer | null {
   if (typeof text !== "string") {
     return null;
   }

@@ -1,20 +1,13 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { isPlainObject, normalizeWeekday } from "./validation";
 
-const validationUrl = new URL("./validation.js", import.meta.url).href;
-let validationMod = null;
-
-beforeAll(async () => {
-  try {
-    validationMod = await import(/* @vite-ignore */ validationUrl);
-  } catch {
-    validationMod = null;
-  }
+describe("src/shared/validation — migration", () => {
+  it("migrates src/shared/validation.js to src/shared/validation.ts", () => {
+    expect(existsSync(new URL("./validation.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("./validation.js", import.meta.url))).toBe(false);
+  });
 });
-
-function getValidation() {
-  expect(validationMod, "src/shared/validation.js must exist").not.toBeNull();
-  return validationMod;
-}
 
 describe("src/shared/validation — isPlainObject", () => {
   it.each([
@@ -22,7 +15,6 @@ describe("src/shared/validation — isPlainObject", () => {
     ["populated object literal", { a: 1 }],
     ["null-prototype object", Object.create(null)],
   ])("returns true for %s", (label, input) => {
-    const { isPlainObject } = getValidation();
     expect(isPlainObject(input), label).toBe(true);
   });
 
@@ -35,7 +27,6 @@ describe("src/shared/validation — isPlainObject", () => {
     ["boolean", true],
     ["function", () => {}],
   ])("returns false for %s", (label, input) => {
-    const { isPlainObject } = getValidation();
     expect(isPlainObject(input), label).toBe(false);
   });
 });
@@ -61,7 +52,6 @@ describe("src/shared/validation — normalizeWeekday", () => {
     ["Sun", "Sunday"],
     ["  sunday  ", "Sunday"],
   ])("normalizes %j to %s", (input, expected) => {
-    const { normalizeWeekday } = getValidation();
     expect(normalizeWeekday(input)).toBe(expected);
   });
 
@@ -78,7 +68,6 @@ describe("src/shared/validation — normalizeWeekday", () => {
     [42],
     [{}],
   ])("returns null for invalid input %j", (input) => {
-    const { normalizeWeekday } = getValidation();
     expect(normalizeWeekday(input)).toBeNull();
   });
 });

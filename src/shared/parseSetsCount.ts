@@ -6,11 +6,8 @@ const SINGLE_PATTERN = /^(\d+(?:\.\d+)?)\s*(?:sets?)?$/;
 
 /**
  * Parses a set count from a number or string (including ranges), falling back to DEFAULT_SETS_COUNT.
- *
- * @param {unknown} input
- * @returns {number}
  */
-export function parseSetsCount(input) {
+export function parseSetsCount(input: unknown): number {
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 0) {
       return DEFAULT_SETS_COUNT;

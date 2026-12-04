@@ -1,9 +1,9 @@
-import { isPlainObject, normalizeWeekday } from "../src/shared/validation.js";
-import { parseSetsCount } from "../src/shared/parseSetsCount.js";
+import { isPlainObject, normalizeWeekday } from "../src/shared/validation";
+import { parseSetsCount } from "../src/shared/parseSetsCount";
 import {
   DEFAULT_REST_SECONDS,
   parseStrictRestSeconds,
-} from "../src/shared/parseRestSeconds.js";
+} from "../src/shared/parseRestSeconds";
 
 function parsePositiveInt(value) {
   if (typeof value === "number") {

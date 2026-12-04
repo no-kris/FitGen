@@ -1,19 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { corsHeaders } from "../../api/_utils.js";
-
-const rateLimitUrl = new URL("../../api/_rateLimit.js", import.meta.url).href;
-let rateLimitModule = null;
-
-beforeAll(async () => {
-  try {
-    rateLimitModule = await import(/* @vite-ignore */ rateLimitUrl);
-  } catch {
-    rateLimitModule = null;
-  }
-});
+import { existsSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { corsHeaders } from "../../api/_utils";
+import * as rateLimitModule from "../../api/_rateLimit";
 
 function getRateLimit() {
-  expect(rateLimitModule, "api/_rateLimit.js must exist").not.toBeNull();
   return rateLimitModule;
 }
 
@@ -37,6 +27,12 @@ afterEach(() => {
 });
 
 describe("api/_rateLimit — contract, headers & responses (AC-1..AC-3)", () => {
+  it("migrates api/_rateLimit.js to api/_rateLimit.ts + api/_rateLimitConfig.ts", () => {
+    expect(existsSync(new URL("../../api/_rateLimit.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_rateLimitConfig.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_rateLimit.js", import.meta.url))).toBe(false);
+  });
+
   it("sends a single atomic Upstash REST EVAL request and URI-encodes uid (AC-1)", async () => {
     const mod = getRateLimit();
     expect(mod.RATE_LIMIT_KEY_PREFIX).toBe("fitgen:rl:v1");

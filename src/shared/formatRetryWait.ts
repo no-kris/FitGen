@@ -1,10 +1,7 @@
 /**
  * Formats retry wait seconds into human-readable seconds or minutes.
- *
- * @param {number} retryAfterSeconds
- * @returns {string}
  */
-export function formatRetryWait(retryAfterSeconds) {
+export function formatRetryWait(retryAfterSeconds: number): string {
   if (retryAfterSeconds < 60) {
     return retryAfterSeconds === 1
       ? "1 second"

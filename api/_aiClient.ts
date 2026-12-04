@@ -1,5 +1,35 @@
+import type { ApiErrorCode } from "../src/types/api";
+
+export interface AIProviderErrorOptions {
+  status?: number;
+  code?: ApiErrorCode | string;
+}
+
+export interface CallAIProviderOptions {
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+interface ChatCompletionMessage {
+  content?: unknown;
+}
+
+interface ChatCompletionChoice {
+  message?: ChatCompletionMessage | null;
+}
+
+interface ChatCompletionResponse {
+  choices?: unknown;
+}
+
 export class AIProviderError extends Error {
-  constructor(message, { status = 502, code = "UPSTREAM_ERROR" } = {}) {
+  status: number;
+  code: ApiErrorCode | string;
+
+  constructor(
+    message: string,
+    { status = 502, code = "UPSTREAM_ERROR" }: AIProviderErrorOptions = {}
+  ) {
     super(message);
     this.name = "AIProviderError";
     this.status = status;
@@ -7,18 +37,18 @@ export class AIProviderError extends Error {
   }
 }
 
-function getTrimmedEnv(key) {
+function getTrimmedEnv(key: string): string {
   const value = process.env[key];
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getCandidateModels(primaryModel) {
+function getCandidateModels(primaryModel: string): string[] {
   const rawModels = [
     primaryModel,
     getTrimmedEnv("MODEL_FALLBACK_1"),
     getTrimmedEnv("MODEL_FALLBACK_2"),
   ];
-  const models = [];
+  const models: string[] = [];
   for (const model of rawModels) {
     if (model && !models.includes(model)) {
       models.push(model);
@@ -27,17 +57,26 @@ function getCandidateModels(primaryModel) {
   return models;
 }
 
+function getErrorName(err: unknown): string | null {
+  if (
+    err !== null &&
+    typeof err === "object" &&
+    "name" in err &&
+    typeof (err as { name?: unknown }).name === "string"
+  ) {
+    return (err as { name: string }).name;
+  }
+  return null;
+}
+
 /**
  * Calls the configured AI model provider with timeout protection and optional
  * fallback model chain. Never logs API keys, upstream error bodies, or prompts.
- *
- * @param {string} prompt
- * @param {Object} [options]
- * @param {number} [options.timeoutMs=25000]
- * @param {typeof fetch} [options.fetchImpl=globalThis.fetch]
- * @returns {Promise<string>}
  */
-export async function callAIProvider(prompt, options = {}) {
+export async function callAIProvider(
+  prompt: string,
+  options: CallAIProviderOptions = {}
+): Promise<string> {
   const { timeoutMs = 25000, fetchImpl = globalThis.fetch } = options;
 
   const apiKey = getTrimmedEnv("PROVIDER_API_KEY");
@@ -52,14 +91,14 @@ export async function callAIProvider(prompt, options = {}) {
   }
 
   const candidateModels = getCandidateModels(primaryModel);
-  let lastError = null;
+  let lastError: AIProviderError | null = null;
 
   for (const model of candidateModels) {
     const controller = new AbortController();
     const timerId = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      let response;
+      let response: Response;
       try {
         response = await fetchImpl(apiUrl, {
           method: "POST",
@@ -73,8 +112,9 @@ export async function callAIProvider(prompt, options = {}) {
           }),
           signal: controller.signal,
         });
-      } catch (err) {
-        if (err?.name === "AbortError" || controller.signal.aborted) {
+      } catch (err: unknown) {
+        const errName = getErrorName(err);
+        if (errName === "AbortError" || controller.signal.aborted) {
           console.warn(`AI provider request timed out for model "${model}"`);
           throw new AIProviderError("AI provider request timed out", {
             status: 504,
@@ -83,7 +123,7 @@ export async function callAIProvider(prompt, options = {}) {
         }
 
         console.warn(
-          `AI provider network error for model "${model}": ${err?.name || "Error"}`
+          `AI provider network error for model "${model}": ${errName || "Error"}`
         );
         lastError = new AIProviderError("AI provider request failed", {
           status: 502,
@@ -103,11 +143,11 @@ export async function callAIProvider(prompt, options = {}) {
         continue;
       }
 
-      let data;
+      let data: unknown;
       try {
         data = await response.json();
-      } catch (err) {
-        if (err?.name === "AbortError" || controller.signal.aborted) {
+      } catch (err: unknown) {
+        if (getErrorName(err) === "AbortError" || controller.signal.aborted) {
           console.warn(`AI provider response timed out for model "${model}"`);
           throw new AIProviderError("AI provider request timed out", {
             status: 504,
@@ -123,11 +163,16 @@ export async function callAIProvider(prompt, options = {}) {
         continue;
       }
 
-      if (
-        !Array.isArray(data?.choices) ||
-        data.choices.length === 0 ||
-        !data.choices[0]?.message
-      ) {
+      const choices =
+        data !== null && typeof data === "object" && !Array.isArray(data)
+          ? (data as ChatCompletionResponse).choices
+          : undefined;
+      const firstChoice =
+        Array.isArray(choices) && choices.length > 0
+          ? (choices[0] as ChatCompletionChoice | null | undefined)
+          : undefined;
+
+      if (!firstChoice || typeof firstChoice !== "object" || !firstChoice.message) {
         console.warn(
           `AI provider returned invalid envelope for model "${model}"`
         );
@@ -138,7 +183,7 @@ export async function callAIProvider(prompt, options = {}) {
         continue;
       }
 
-      const content = data.choices[0].message.content;
+      const content = firstChoice.message.content;
       return typeof content === "string" ? content : "";
     } finally {
       clearTimeout(timerId);

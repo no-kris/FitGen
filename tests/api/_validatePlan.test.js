@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import defaultValidate, { validatePlan } from "../../api/_validatePlan.js";
+import defaultValidate, { validatePlan } from "../../api/_validatePlan";
 
 const makeExercise = (overrides = {}) => ({
   name: "Barbell Squat", sets: 4, reps: "6-8", rest: "2-3m",
