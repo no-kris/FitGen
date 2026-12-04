@@ -11,7 +11,7 @@ It builds on the completed [REFACTOR_PLAN.md](./REFACTOR_PLAN.md) codebase (**60
 | 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Done | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
 | 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Done | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
 | 4 | Break up crowded screens, clean up feature folders & convert UI to `.tsx` | Done | `PlanDashboard` (296 LOC, 7 `useState`) and `ProfileScreen` (271 LOC) stay cluttered; onboarding steps stay split across `components/ui/` |
-| 5 | Modularize & type `api/` handlers + tighten TypeScript config | Pending | `api/_validatePlan.js` (562 LOC), `_requestValidation.js` (422 LOC), and `_rateLimit.js` (397 LOC) stay monolithic; client/server contracts can drift |
+| 5 | Modularize & type `api/` handlers + tighten TypeScript config | Done | `api/_validatePlan.js` (562 LOC), `_requestValidation.js` (422 LOC), and `_rateLimit.js` (397 LOC) stay monolithic; client/server contracts can drift |
 
 ---
 
@@ -137,15 +137,15 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 **Goal:** Break up the largest Phase 5 server modules, convert `api/` to TypeScript with shared contracts, and lock in strict checking.
 
-- [ ] Modularize oversized `api/` helpers while converting to `.ts` (Vercel supports `.ts` functions natively):
+- [x] Modularize oversized `api/` helpers while converting to `.ts` (Vercel supports `.ts` functions natively):
   - `api/_validatePlan.ts` (currently **562 LOC**) — delegate weekday/sets/rest parsing to Phase 1's shared helpers and separate option validation from exercise/week validation.
   - `api/_requestValidation.ts` (currently **422 LOC**) — reuse shared field/weekday validators and separate `generatePlan` vs `generateWeek` body schemas cleanly.
   - `api/_rateLimit.ts` (currently **397 LOC**) — separate env config/header formatting from the Upstash Redis request client.
   - `api/_prompts.ts` (currently **332 LOC**) — separate workout/profile formatting helpers from prompt templates.
   - Convert `api/_utils.ts`, `api/_aiClient.ts`, `api/_extractJsonFromText.ts`, `api/generatePlan.ts`, and `api/generateWeek.ts` to `.ts`.
-- [ ] Convert `src/shared/*.js` (`validation.js`, `parseSetsCount.js`, `parseRestSeconds.js`, `normalizeProfileText.js`, `formatRetryWait.js`) and their thin `src/utils/` re-exports to `.ts` alongside `api/` (they stayed `.js` in Phase 1 so `api/*.js` and native Node ESM `/* @vite-ignore */` `file://` imports in `tests/api/` could load them directly; switch `tests/api/` to Vitest-transformed imports when converting `api/` and `src/shared/` to `.ts`).
-- [ ] Tighten `tsconfig.json`: enable `strict: true` (or `noImplicitAny: true` + `strictNullChecks: true` first) and remove `allowJs: true` once no `.js`/`.jsx` files remain in `src/` and `api/`.
-- [ ] Optionally migrate `*.test.js`/`*.test.jsx` to `.test.ts`/`.test.tsx` incrementally as you touch them (Vitest handles mixed JS/TS suites cleanly).
+- [x] Convert `src/shared/*.js` (`validation.js`, `parseSetsCount.js`, `parseRestSeconds.js`, `normalizeProfileText.js`, `formatRetryWait.js`) and their thin `src/utils/` re-exports to `.ts` alongside `api/` (they stayed `.js` in Phase 1 so `api/*.js` and native Node ESM `/* @vite-ignore */` `file://` imports in `tests/api/` could load them directly; switch `tests/api/` to Vitest-transformed imports when converting `api/` and `src/shared/` to `.ts`).
+- [x] Tighten `tsconfig.json`: enable `strict: true` (or `noImplicitAny: true` + `strictNullChecks: true` first) and remove `allowJs: true` once no `.js`/`.jsx` files remain in `src/` and `api/`.
+- [ ] Optionally migrate `*.test.js`/`*.test.jsx` to `.test.ts`/`*.test.tsx` incrementally as you touch them (Vitest handles mixed JS/TS suites cleanly; 20 `*.test.js` suites remain).
 
 **Done when:** `strict: true` passes cleanly with `npm run typecheck`, `api/` modules are focused and share types/parsers with `src/`, and lint + typecheck + tests + build all pass.
 

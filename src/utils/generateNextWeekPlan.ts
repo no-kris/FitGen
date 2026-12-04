@@ -23,10 +23,12 @@ const generateNextWeekPlan = async (
 
   const payload: GenerateWeekRequest = {
     profile: {
-      goal: profile?.goal,
-      level: profile?.level,
-      equipment: profile?.equipment,
-      selectedDays: profile?.selectedDays,
+      goal: profile?.goal ?? "",
+      level: profile?.level ?? "",
+      equipment: profile?.equipment ?? "",
+      selectedDays: Array.isArray(profile?.selectedDays)
+        ? profile.selectedDays
+        : [],
       ...(profile?.duration !== undefined
         ? { duration: profile.duration }
         : {}),

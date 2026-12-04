@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, cleanup } from "@testing-library/react";
 import { AuthContext, type AuthContextValue } from "../context/AuthContext";
 import { DataContext, type DataContextValue } from "../context/DataContext";
+import type { RawWorkoutInput } from "../services/firebase/firestoreServices";
 import {
   INITIAL_WORKOUT_SESSION_STATE,
   initWorkoutSessionState,
@@ -93,7 +94,7 @@ interface RenderOverrides {
   profile?: UserProfile | null;
   workouts?: WorkoutLogEntry[];
   updatePlan?: (nextPlan: WorkoutPlan) => Promise<WorkoutPlan | void>;
-  addWorkout?: (payload: WorkoutLogPayload) => Promise<WorkoutLogEntry>;
+  addWorkout?: DataContextValue["addWorkout"];
 }
 
 function renderUseWorkout(overrides: RenderOverrides = {}) {
@@ -108,11 +109,17 @@ function renderUseWorkout(overrides: RenderOverrides = {}) {
     planState = nextPlan;
     return nextPlan;
   });
-  const addWorkout = vi.fn(async (payload: WorkoutLogPayload) => {
-    const saved = overrides.addWorkout ? await overrides.addWorkout(payload) : { id: "doc-default", ...payload };
-    workoutsState = [...workoutsState, saved];
-    return saved;
-  });
+  const addWorkout = vi.fn(
+    async (
+      payload: WorkoutLogPayload | RawWorkoutInput
+    ): Promise<WorkoutLogEntry> => {
+      const saved = overrides.addWorkout
+        ? await overrides.addWorkout(payload)
+        : makeLogEntry({ id: "doc-default" });
+      workoutsState = [...workoutsState, saved];
+      return saved;
+    }
+  );
   const setView = vi.fn();
   const setActiveWorkout = vi.fn();
 

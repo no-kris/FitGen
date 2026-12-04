@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { AuthContext, type AuthContextValue } from "../../context/AuthContext";
 import { DataContext, type DataContextValue } from "../../context/DataContext";
+import type { RawWorkoutInput } from "../../services/firebase/firestoreServices";
 import type {
   ActiveWorkoutSession,
   Exercise,
@@ -73,17 +74,22 @@ interface RenderOverrides {
   profile?: UserProfile | null;
   plan?: WorkoutPlan | null;
   workouts?: WorkoutLogEntry[];
-  addWorkout?: (payload: WorkoutLogPayload) => Promise<WorkoutLogEntry>;
+  addWorkout?: DataContextValue["addWorkout"];
 }
 
 function renderActiveWorkout(overrides: RenderOverrides = {}) {
   let workoutsState = overrides.workouts ?? [];
-  const addWorkoutImpl = overrides.addWorkout ?? vi.fn();
-  const addWorkout = vi.fn(async (payload: WorkoutLogPayload) => {
-    const saved = await addWorkoutImpl(payload);
-    workoutsState = [...workoutsState, saved];
-    return saved;
-  });
+  const addWorkoutImpl: DataContextValue["addWorkout"] =
+    overrides.addWorkout ?? vi.fn(async () => makeSavedEntry("workout-default"));
+  const addWorkout = vi.fn(
+    async (
+      payload: WorkoutLogPayload | RawWorkoutInput
+    ): Promise<WorkoutLogEntry> => {
+      const saved = await addWorkoutImpl(payload);
+      workoutsState = [...workoutsState, saved];
+      return saved;
+    }
+  );
   const setView = vi.fn();
   const setActiveWorkout = vi.fn();
 

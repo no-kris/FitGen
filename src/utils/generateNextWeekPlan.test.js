@@ -132,6 +132,27 @@ describe("generateNextWeekPlan", () => {
     expect(payload.feedback).toBe("");
   });
 
+  it.each([null, undefined])(
+    "normalizes %s profile to valid empty required fields and omits duration",
+    async (profile) => {
+      requestNextWeekPlanMock.mockResolvedValueOnce({ weeks: [{ weekNumber: 2, schedule: [] }] });
+
+      await generateNextWeekPlan(profile, makePlan(), [], "");
+
+      expect(requestNextWeekPlanMock).toHaveBeenCalledTimes(1);
+      const [payload] = requestNextWeekPlanMock.mock.calls[0];
+      expect(payload.profile).toEqual({
+        goal: "",
+        level: "",
+        equipment: "",
+        selectedDays: [],
+        exclusions: "None",
+        priorities: "None",
+      });
+      expect("duration" in payload.profile).toBe(false);
+    }
+  );
+
   it("throws before fetching token when plan or plan.weeks is missing or empty", async () => {
     for (const badPlan of [null, undefined, {}, { weeks: [] }]) {
       await expect(generateNextWeekPlan(makeProfile(), badPlan, [], "")).rejects.toThrow(
