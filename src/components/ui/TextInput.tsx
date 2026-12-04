@@ -1,3 +1,9 @@
+import type { InputHTMLAttributes, ReactElement } from "react";
+
+export interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+}
+
 export default function TextInput({
   label,
   value,
@@ -7,7 +13,7 @@ export default function TextInput({
   className,
   placeholder,
   ...rest
-}) {
+}: TextInputProps): ReactElement {
   return (
     <>
       {label && (

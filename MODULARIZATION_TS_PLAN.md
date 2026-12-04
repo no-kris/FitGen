@@ -10,7 +10,7 @@ It builds on the completed [REFACTOR_PLAN.md](./REFACTOR_PLAN.md) codebase (**60
 | 1 | Core domain types & shared pure helpers (`src/types/`, `src/shared/`) | Done | Data shapes stay implicit; parsers/normalizers stay duplicated across `src/` and `api/` |
 | 2 | Modularize & type `services/`, `useUserData`, and canonical `DataContext` | Done | `useUserData.js` (953 LOC), `firestoreServices.js` (369 LOC), and legacy dual-APIs stay tangled |
 | 3 | Extract pure `useReducer` for active workout flow & split `DayDetailModal` | Done | Workout state stays split across `ActiveWorkout` (230 LOC), `DayDetailModal` (228 LOC), and `useWorkout` (260 LOC) |
-| 4 | Break up crowded screens, clean up feature folders & convert UI to `.tsx` | Pending | `PlanDashboard` (296 LOC, 7 `useState`) and `ProfileScreen` (271 LOC) stay cluttered; onboarding steps stay split across `components/ui/` |
+| 4 | Break up crowded screens, clean up feature folders & convert UI to `.tsx` | Done | `PlanDashboard` (296 LOC, 7 `useState`) and `ProfileScreen` (271 LOC) stay cluttered; onboarding steps stay split across `components/ui/` |
 | 5 | Modularize & type `api/` handlers + tighten TypeScript config | Pending | `api/_validatePlan.js` (562 LOC), `_requestValidation.js` (422 LOC), and `_rateLimit.js` (397 LOC) stay monolithic; client/server contracts can drift |
 
 ---
@@ -115,19 +115,19 @@ Apply these rules across every phase so the migration **reduces** cognitive load
 
 **Goal:** Eliminate the remaining multi-responsibility UI files, remove structural folder splits, and finish migrating `src/` to TypeScript.
 
-- [ ] **Extract shared `SyncStatusBanner.tsx`:** Replace the duplicated sync-failed / retry-sync alert banners in `PlanDashboard.jsx` and `ProfileScreen.jsx` with one reusable component.
-- [ ] **Break up `PlanDashboard.tsx` (currently 296 LOC, 7 `useState`):**
+- [x] **Extract shared `SyncStatusBanner.tsx`:** Replace the duplicated sync-failed / retry-sync alert banners in `PlanDashboard.jsx` and `ProfileScreen.jsx` with one reusable component.
+- [x] **Break up `PlanDashboard.tsx` (currently 296 LOC, 7 `useState`):**
   - Extract pure `isDayCompleted` helper and presentational pieces (`WeekSelector.tsx`, `PausedWorkoutModal.tsx`).
   - Simplify the render-time `prevWeeksLength` / `weekIndex` synchronization.
   - Trim `PlanDashboard.test.jsx` (currently 747 LOC) alongside the split.
-- [ ] **Split `ProfileScreen.tsx` (currently 271 LOC, 4 `useState`; `ResetProgramModal` already extracted):**
+- [x] **Split `ProfileScreen.tsx` (currently 271 LOC, 4 `useState`; `ResetProgramModal` already extracted):**
   - Extract focused child components (`ProfileDetailsCard.tsx`, `ReportIssueModal.tsx`, `AccountActionsSection.tsx`), keeping plain `useState` inside each modal/section.
   - Trim `ProfileScreen.test.jsx` (currently 612 LOC) alongside the split.
-- [ ] **Clean up folder organization:**
+- [x] **Clean up folder organization:**
   - Move onboarding-only step components (`DisplayStep`, `InputStep`, `SliderStep`, `Slider`) out of generic `src/components/ui/` into `src/features/onboarding/components/` (all 4 are imported exclusively by `onboardingSteps.js`).
   - Consolidate `src/components/screens/ProfileScreen` into `src/features/profile/` (next to `ResetProgramModal`) and `src/components/screens/LogsScreen` into `src/features/logs/` (or `src/features/workout/`), removing the `components/screens/` vs `features/` split.
-- [ ] Convert remaining files in `src/features/`, `src/components/`, `src/hooks/` (`useAuth`, `useAuthObserver`), `src/views.ts`, `src/App.tsx`, and `src/main.tsx` to `.ts`/`.tsx`.
-- [ ] **Trim `src/App.test.jsx` (currently 1,392 LOC)** and `ProfileSetupForm.test.jsx` (525 LOC) by deduplicating harness setup and dropping legacy `DataContext` alias assertions removed in Phase 2.
+- [x] Convert remaining files in `src/features/`, `src/components/`, `src/hooks/` (`useAuth`, `useAuthObserver`), `src/views.ts`, `src/App.tsx`, and `src/main.tsx` to `.ts`/`.tsx`.
+- [x] **Trim `src/App.test.jsx` (currently 1,392 LOC)** and `ProfileSetupForm.test.jsx` (525 LOC) by deduplicating harness setup and dropping legacy `DataContext` alias assertions removed in Phase 2.
 
 **Done when:** All production files under `src/` are `.ts`/`.tsx`, `src/components/ui/` contains only shared primitives, no screen exceeds ~150–200 LOC, and `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` all exit 0.
 

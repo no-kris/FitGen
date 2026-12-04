@@ -1,10 +1,22 @@
-import { useState, useEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import type { User } from "firebase/auth";
 import { authService } from "../services/firebase/authServices";
 
-export function useAuthObserver(onLogout) {
-  const [user, setUser] = useState(null);
+export interface UseAuthObserverResult {
+  user: User | null;
+  setUser: Dispatch<SetStateAction<User | null>>;
+}
 
-  const onLogoutRef = useRef(onLogout);
+export function useAuthObserver(onLogout?: () => void): UseAuthObserverResult {
+  const [user, setUser] = useState<User | null>(null);
+
+  const onLogoutRef = useRef<(() => void) | undefined>(onLogout);
   useEffect(() => {
     onLogoutRef.current = onLogout;
   }, [onLogout]);

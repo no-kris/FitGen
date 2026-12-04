@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type MockInstance,
+} from "vitest";
 import { renderHook, act, waitFor, cleanup } from "@testing-library/react";
+import type { User } from "firebase/auth";
 
 const authServiceMock = vi.hoisted(() => ({
   subscribeToAuthChanges: vi.fn(),
@@ -13,19 +22,25 @@ vi.mock("../services/firebase/authServices", () => ({
 
 import { useAuthObserver } from "./useAuthObserver";
 
+function makeUser(uid: string, isAnonymous: boolean): User {
+  return { uid, isAnonymous } as User;
+}
+
 describe("useAuthObserver", () => {
-  let authListener;
-  let unsubscribeMock;
-  let consoleErrorSpy;
+  let authListener: ((user: User | null) => void) | null;
+  let unsubscribeMock: ReturnType<typeof vi.fn>;
+  let consoleErrorSpy: MockInstance;
 
   beforeEach(() => {
     vi.resetAllMocks();
     authListener = null;
     unsubscribeMock = vi.fn();
-    authServiceMock.subscribeToAuthChanges.mockImplementation((cb) => {
-      authListener = cb;
-      return unsubscribeMock;
-    });
+    authServiceMock.subscribeToAuthChanges.mockImplementation(
+      (cb: (user: User | null) => void) => {
+        authListener = cb;
+        return unsubscribeMock;
+      }
+    );
     authServiceMock.logout.mockResolvedValue(undefined);
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -45,10 +60,10 @@ describe("useAuthObserver", () => {
   it("sets user when a non-anonymous user signs in without logging out", () => {
     const onLogout = vi.fn();
     const { result } = renderHook(() => useAuthObserver(onLogout));
-    const emailUser = { uid: "u1", isAnonymous: false };
+    const emailUser = makeUser("u1", false);
 
     act(() => {
-      authListener(emailUser);
+      authListener?.(emailUser);
     });
 
     expect(result.current.user).toEqual(emailUser);
@@ -61,7 +76,7 @@ describe("useAuthObserver", () => {
     const { result } = renderHook(() => useAuthObserver(onLogout));
 
     act(() => {
-      authListener({ uid: "a1", isAnonymous: true });
+      authListener?.(makeUser("a1", true));
     });
 
     expect(result.current.user).toBeNull();
@@ -70,13 +85,14 @@ describe("useAuthObserver", () => {
   });
 
   it("handles asynchronous rejection from authService.logout safely during anonymous sign-out", async () => {
-    const logoutError = new Error("Async sign-out failure");
-    authServiceMock.logout.mockRejectedValueOnce(logoutError);
+    authServiceMock.logout.mockRejectedValueOnce(
+      new Error("Async sign-out failure")
+    );
     const onLogout = vi.fn();
     const { result } = renderHook(() => useAuthObserver(onLogout));
 
     act(() => {
-      authListener({ uid: "a2", isAnonymous: true });
+      authListener?.(makeUser("a2", true));
     });
 
     await waitFor(() => {
@@ -89,16 +105,15 @@ describe("useAuthObserver", () => {
   });
 
   it("handles synchronous throw from authService.logout safely during anonymous sign-out", () => {
-    const logoutError = new Error("Sync sign-out failure");
     authServiceMock.logout.mockImplementationOnce(() => {
-      throw logoutError;
+      throw new Error("Sync sign-out failure");
     });
     const onLogout = vi.fn();
     const { result } = renderHook(() => useAuthObserver(onLogout));
 
     expect(() => {
       act(() => {
-        authListener({ uid: "a3", isAnonymous: true });
+        authListener?.(makeUser("a3", true));
       });
     }).not.toThrow();
 
@@ -111,14 +126,15 @@ describe("useAuthObserver", () => {
   it("resets user to null and calls onLogout when auth emits null", () => {
     const onLogout = vi.fn();
     const { result } = renderHook(() => useAuthObserver(onLogout));
+    const emailUser = makeUser("u1", false);
 
     act(() => {
-      authListener({ uid: "u1", isAnonymous: false });
+      authListener?.(emailUser);
     });
-    expect(result.current.user).toEqual({ uid: "u1", isAnonymous: false });
+    expect(result.current.user).toEqual(emailUser);
 
     act(() => {
-      authListener(null);
+      authListener?.(null);
     });
 
     expect(result.current.user).toBeNull();

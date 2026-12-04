@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { memo, useEffect } from "react";
+import { memo, useEffect, type ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
@@ -9,13 +9,36 @@ import {
   act,
   cleanup,
 } from "@testing-library/react";
-
 import ToastProvider from "./ToastProvider";
 import {
   ToastContext,
   useToastContext,
   MAX_VISIBLE_TOASTS,
+  type ShowToastInput,
+  type ToastContextValue,
 } from "../../context/ToastContext";
+
+function renderWithToastApi(): () => ToastContextValue {
+  let api: ToastContextValue | null = null;
+  function Harness() {
+    const ctx = useToastContext();
+    useEffect(() => {
+      api = ctx;
+    });
+    return null;
+  }
+
+  render(
+    <ToastProvider>
+      <Harness />
+    </ToastProvider>
+  );
+
+  return () => {
+    expect(api).not.toBeNull();
+    return api as ToastContextValue;
+  };
+}
 
 describe("ToastContext & ToastProvider", () => {
   beforeEach(() => {
@@ -28,9 +51,6 @@ describe("ToastContext & ToastProvider", () => {
   });
 
   it("throws an explicit guard error when useToastContext is called outside ToastProvider or with null value", () => {
-    expect(ToastContext).not.toBeNull();
-    expect(useToastContext).not.toBeNull();
-
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -40,7 +60,7 @@ describe("ToastContext & ToastProvider", () => {
         "useToastContext must be used within a ToastContext.Provider"
       );
 
-      const nullWrapper = ({ children }) => (
+      const nullWrapper = ({ children }: { children: ReactNode }) => (
         <ToastContext.Provider value={null}>{children}</ToastContext.Provider>
       );
       expect(() =>
@@ -64,42 +84,32 @@ describe("ToastContext & ToastProvider", () => {
   });
 
   it("supports object and string shorthand showToast, returns unique IDs, and ignores invalid inputs", () => {
-    let api = null;
-    function Harness() {
-      const ctx = useToastContext();
-      useEffect(() => {
-        api = ctx;
-      });
-      return null;
-    }
+    const getApi = renderWithToastApi();
 
-    render(
-      <ToastProvider>
-        <Harness />
-      </ToastProvider>
-    );
-
-    let invalidIds;
+    let invalidIds: Array<string | null> = [];
     act(() => {
       invalidIds = [
-        api.showToast(""),
-        api.showToast("   "),
-        api.showToast(null),
-        api.showToast(undefined),
-        api.showToast({ message: "   ", variant: "success" }),
+        getApi().showToast(""),
+        getApi().showToast("   "),
+        getApi().showToast(null as unknown as ShowToastInput),
+        getApi().showToast(undefined as unknown as ShowToastInput),
+        getApi().showToast({ message: "   ", variant: "success" }),
       ];
     });
     expect(invalidIds).toEqual([null, null, null, null, null]);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
 
-    let id1;
-    let id2;
-    let id3;
+    let id1: string | null = null;
+    let id2: string | null = null;
+    let id3: string | null = null;
     act(() => {
-      id1 = api.showToast("Saved");
-      id2 = api.showToast({ message: "Profile updated", variant: "success" });
-      id3 = api.showToast({ message: "Sync failed", variant: "error" });
+      id1 = getApi().showToast("Saved");
+      id2 = getApi().showToast({
+        message: "Profile updated",
+        variant: "success",
+      });
+      id3 = getApi().showToast({ message: "Sync failed", variant: "error" });
     });
 
     expect(typeof id1).toBe("string");
@@ -117,26 +127,13 @@ describe("ToastContext & ToastProvider", () => {
   });
 
   it("removes a single toast via Dismiss button, targeted toast via dismissToast, and all via clearToasts", () => {
-    let api = null;
-    function Harness() {
-      const ctx = useToastContext();
-      useEffect(() => {
-        api = ctx;
-      });
-      return null;
-    }
+    const getApi = renderWithToastApi();
 
-    render(
-      <ToastProvider>
-        <Harness />
-      </ToastProvider>
-    );
-
-    let id2;
+    let id2: string | null = null;
     act(() => {
-      api.showToast({ message: "First toast", duration: null });
-      id2 = api.showToast({ message: "Second toast", duration: null });
-      api.showToast({ message: "Third toast", duration: null });
+      getApi().showToast({ message: "First toast", duration: null });
+      id2 = getApi().showToast({ message: "Second toast", duration: null });
+      getApi().showToast({ message: "Third toast", duration: null });
     });
 
     const dismissButtons = screen.getAllByRole("button", {
@@ -150,13 +147,13 @@ describe("ToastContext & ToastProvider", () => {
     expect(screen.getByText("Third toast")).toBeTruthy();
 
     act(() => {
-      api.dismissToast(id2);
+      getApi().dismissToast(id2 as string);
     });
     expect(screen.queryByText("Second toast")).toBeNull();
     expect(screen.getByText("Third toast")).toBeTruthy();
 
     act(() => {
-      api.clearToasts();
+      getApi().clearToasts();
     });
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -164,24 +161,10 @@ describe("ToastContext & ToastProvider", () => {
 
   it("auto-dismisses toasts independently so adding a second toast does not reset the first toast timer", () => {
     vi.useFakeTimers();
-
-    let api = null;
-    function Harness() {
-      const ctx = useToastContext();
-      useEffect(() => {
-        api = ctx;
-      });
-      return null;
-    }
-
-    render(
-      <ToastProvider>
-        <Harness />
-      </ToastProvider>
-    );
+    const getApi = renderWithToastApi();
 
     act(() => {
-      api.showToast({ message: "Toast A", duration: 4000 });
+      getApi().showToast({ message: "Toast A", duration: 4000 });
     });
 
     act(() => {
@@ -189,7 +172,7 @@ describe("ToastContext & ToastProvider", () => {
     });
 
     act(() => {
-      api.showToast({ message: "Toast B", duration: 4000 });
+      getApi().showToast({ message: "Toast B", duration: 4000 });
     });
 
     act(() => {
@@ -206,27 +189,13 @@ describe("ToastContext & ToastProvider", () => {
 
   it("evicts the oldest toast when exceeding MAX_VISIBLE_TOASTS (3)", () => {
     expect(MAX_VISIBLE_TOASTS).toBe(3);
-
-    let api = null;
-    function Harness() {
-      const ctx = useToastContext();
-      useEffect(() => {
-        api = ctx;
-      });
-      return null;
-    }
-
-    render(
-      <ToastProvider>
-        <Harness />
-      </ToastProvider>
-    );
+    const getApi = renderWithToastApi();
 
     act(() => {
-      api.showToast({ message: "One", duration: null });
-      api.showToast({ message: "Two", duration: null });
-      api.showToast({ message: "Three", duration: null });
-      api.showToast({ message: "Four", duration: null });
+      getApi().showToast({ message: "One", duration: null });
+      getApi().showToast({ message: "Two", duration: null });
+      getApi().showToast({ message: "Three", duration: null });
+      getApi().showToast({ message: "Four", duration: null });
     });
 
     expect(screen.getAllByRole("status")).toHaveLength(3);
@@ -237,7 +206,7 @@ describe("ToastContext & ToastProvider", () => {
   });
 
   it("keeps ToastContext value referentially identical and causes zero extra renders in a memoized consumer", () => {
-    const stats = {
+    const stats: { renders: number; lastValue: ToastContextValue | null } = {
       renders: 0,
       lastValue: null,
     };
@@ -258,14 +227,14 @@ describe("ToastContext & ToastProvider", () => {
     );
 
     expect(stats.renders).toBe(1);
-    const initialRef = stats.lastValue;
+    const initialRef = stats.lastValue as ToastContextValue;
     expect(Object.keys(initialRef).sort()).toEqual([
       "clearToasts",
       "dismissToast",
       "showToast",
     ]);
 
-    let id;
+    let id: string | null = null;
     act(() => {
       id = initialRef.showToast({ message: "No rerender", duration: null });
     });
@@ -274,7 +243,7 @@ describe("ToastContext & ToastProvider", () => {
     expect(stats.lastValue).toBe(initialRef);
 
     act(() => {
-      initialRef.dismissToast(id);
+      initialRef.dismissToast(id as string);
     });
     expect(screen.queryByRole("status")).toBeNull();
     expect(stats.renders).toBe(1);

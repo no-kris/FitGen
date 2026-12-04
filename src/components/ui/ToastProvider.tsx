@@ -1,22 +1,45 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   DEFAULT_TOAST_DURATION,
   MAX_VISIBLE_TOASTS,
   TOAST_VARIANTS,
   ToastContext,
+  type ShowToastInput,
+  type ToastContextValue,
+  type ToastItem,
+  type ToastVariant,
 } from "../../context/ToastContext";
 import Toast from "./Toast";
 
-const VALID_VARIANTS = new Set(Object.values(TOAST_VARIANTS));
+export interface ToastProviderProps {
+  children: ReactNode;
+}
 
-export default function ToastProvider({ children }) {
-  const [toasts, setToasts] = useState([]);
-  const nextIdRef = useRef(0);
+const VALID_VARIANTS = new Set<string>(Object.values(TOAST_VARIANTS));
 
-  const showToast = useCallback((input) => {
-    let message;
-    let variant;
-    let duration;
+function normalizeVariant(variant: unknown): ToastVariant {
+  return typeof variant === "string" && VALID_VARIANTS.has(variant)
+    ? (variant as ToastVariant)
+    : TOAST_VARIANTS.INFO;
+}
+
+export default function ToastProvider({
+  children,
+}: ToastProviderProps): ReactElement {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const nextIdRef = useRef<number>(0);
+
+  const showToast = useCallback((input: ShowToastInput): string | null => {
+    let message: unknown;
+    let variant: unknown;
+    let duration: number | null | undefined;
 
     if (typeof input === "string") {
       message = input;
@@ -30,9 +53,7 @@ export default function ToastProvider({ children }) {
       return null;
     }
 
-    const normalizedVariant = VALID_VARIANTS.has(variant)
-      ? variant
-      : TOAST_VARIANTS.INFO;
+    const normalizedVariant = normalizeVariant(variant);
     const resolvedDuration =
       duration === undefined ? DEFAULT_TOAST_DURATION : duration;
     const id = `toast-${++nextIdRef.current}`;
@@ -56,15 +77,15 @@ export default function ToastProvider({ children }) {
     return id;
   }, []);
 
-  const dismissToast = useCallback((id) => {
+  const dismissToast = useCallback((id: string): void => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const clearToasts = useCallback(() => {
+  const clearToasts = useCallback((): void => {
     setToasts([]);
   }, []);
 
-  const contextValue = useMemo(
+  const contextValue = useMemo<ToastContextValue>(
     () => ({ showToast, dismissToast, clearToasts }),
     [showToast, dismissToast, clearToasts]
   );

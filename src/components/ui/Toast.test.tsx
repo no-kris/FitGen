@@ -2,17 +2,8 @@
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
-
-const TOAST_MODULE_PATH = "./Toast.jsx";
-
-async function loadToast() {
-  try {
-    const mod = await import(TOAST_MODULE_PATH);
-    return mod.default ?? null;
-  } catch {
-    return null;
-  }
-}
+import type { ToastVariant } from "../../context/ToastContext";
+import Toast from "./Toast";
 
 describe("Toast", () => {
   beforeEach(() => {
@@ -24,16 +15,13 @@ describe("Toast", () => {
     cleanup();
   });
 
-  it.each([
+  it.each<[string, ToastVariant | undefined]>([
     ["default (omitted)", undefined],
     ["info", "info"],
     ["success", "success"],
   ])(
     "renders role=status with polite live region and message for %s variant",
-    async (_label, variant) => {
-      const Toast = await loadToast();
-      expect(Toast).not.toBeNull();
-
+    (_label, variant) => {
       render(<Toast message="Saved changes" variant={variant} />);
 
       const toast = screen.getByRole("status");
@@ -43,10 +31,7 @@ describe("Toast", () => {
     }
   );
 
-  it("renders role=alert with assertive live region for error variant", async () => {
-    const Toast = await loadToast();
-    expect(Toast).not.toBeNull();
-
+  it("renders role=alert with assertive live region for error variant", () => {
     render(<Toast message="Something went wrong" variant="error" />);
 
     const toast = screen.getByRole("alert");
@@ -55,13 +40,15 @@ describe("Toast", () => {
     expect(toast.textContent).toContain("Something went wrong");
   });
 
-  it.each(["warning", null])(
+  it.each<unknown>(["warning", null])(
     "falls back to polite status role when variant is unrecognized (%j)",
-    async (variant) => {
-      const Toast = await loadToast();
-      expect(Toast).not.toBeNull();
-
-      render(<Toast message="Fallback notice" variant={variant} />);
+    (variant) => {
+      render(
+        <Toast
+          message="Fallback notice"
+          variant={variant as unknown as ToastVariant}
+        />
+      );
 
       const toast = screen.getByRole("status");
       expect(toast.getAttribute("aria-live")).toBe("polite");
@@ -70,16 +57,18 @@ describe("Toast", () => {
     }
   );
 
-  it.each(["", "   ", null, undefined])(
+  it.each<unknown>(["", "   ", null, undefined])(
     "renders nothing and schedules no timer when message is empty or non-string (%j)",
-    async (message) => {
+    (message) => {
       vi.useFakeTimers();
-      const Toast = await loadToast();
-      expect(Toast).not.toBeNull();
-
       const onDismiss = vi.fn();
+
       const { container } = render(
-        <Toast message={message} onDismiss={onDismiss} duration={1000} />
+        <Toast
+          message={message as unknown as string}
+          onDismiss={onDismiss}
+          duration={1000}
+        />
       );
 
       expect(container.firstChild).toBeNull();
@@ -93,10 +82,7 @@ describe("Toast", () => {
     }
   );
 
-  it("renders accessible dismiss button when onDismiss is provided and omits it otherwise", async () => {
-    const Toast = await loadToast();
-    expect(Toast).not.toBeNull();
-
+  it("renders accessible dismiss button when onDismiss is provided and omits it otherwise", () => {
     const { rerender } = render(<Toast message="Read-only toast" />);
     expect(
       screen.queryByRole("button", { name: "Dismiss notification" })
@@ -114,10 +100,8 @@ describe("Toast", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("auto-dismisses once after default 4000ms and custom duration", async () => {
+  it("auto-dismisses once after default 4000ms and custom duration", () => {
     vi.useFakeTimers();
-    const Toast = await loadToast();
-    expect(Toast).not.toBeNull();
 
     const onDefaultDismiss = vi.fn();
     const { unmount } = render(
@@ -155,10 +139,8 @@ describe("Toast", () => {
     expect(onCustomDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("cancels pending auto-dismiss timer on unmount and on manual dismiss", async () => {
+  it("cancels pending auto-dismiss timer on unmount and on manual dismiss", () => {
     vi.useFakeTimers();
-    const Toast = await loadToast();
-    expect(Toast).not.toBeNull();
 
     const onUnmountDismiss = vi.fn();
     const { unmount } = render(
@@ -207,14 +189,12 @@ describe("Toast", () => {
     expect(onManualDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it.each([0, null])(
+  it.each<number | null>([0, null])(
     "does not auto-dismiss when duration is %j (persistent mode)",
-    async (duration) => {
+    (duration) => {
       vi.useFakeTimers();
-      const Toast = await loadToast();
-      expect(Toast).not.toBeNull();
-
       const onDismiss = vi.fn();
+
       render(
         <Toast
           message="Persistent toast"
@@ -230,11 +210,8 @@ describe("Toast", () => {
     }
   );
 
-  it("does not reset the countdown when only onDismiss callback identity changes", async () => {
+  it("does not reset the countdown when only onDismiss callback identity changes", () => {
     vi.useFakeTimers();
-    const Toast = await loadToast();
-    expect(Toast).not.toBeNull();
-
     const firstDismiss = vi.fn();
     const secondDismiss = vi.fn();
 

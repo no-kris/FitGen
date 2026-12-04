@@ -1,27 +1,39 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import {
   DEFAULT_TOAST_DURATION,
   TOAST_VARIANTS,
+  type ToastVariant,
 } from "../../context/ToastContext";
 
-const VALID_VARIANTS = new Set(Object.values(TOAST_VARIANTS));
+export interface ToastProps {
+  message: string;
+  variant?: ToastVariant;
+  onDismiss?: () => void;
+  duration?: number | null;
+}
+
+const VALID_VARIANTS = new Set<string>(Object.values(TOAST_VARIANTS));
+
+function normalizeVariant(variant: unknown): ToastVariant {
+  return typeof variant === "string" && VALID_VARIANTS.has(variant)
+    ? (variant as ToastVariant)
+    : TOAST_VARIANTS.INFO;
+}
 
 export default function Toast({
   message,
   variant = TOAST_VARIANTS.INFO,
   onDismiss,
   duration = DEFAULT_TOAST_DURATION,
-}) {
+}: ToastProps): ReactElement | null {
   const isValidMessage =
     typeof message === "string" && message.trim().length > 0;
-  const normalizedVariant = VALID_VARIANTS.has(variant)
-    ? variant
-    : TOAST_VARIANTS.INFO;
+  const normalizedVariant = normalizeVariant(variant);
   const hasDismiss = typeof onDismiss === "function";
   const isError = normalizedVariant === TOAST_VARIANTS.ERROR;
 
-  const onDismissRef = useRef(onDismiss);
+  const onDismissRef = useRef<(() => void) | undefined>(onDismiss);
 
   useEffect(() => {
     onDismissRef.current = onDismiss;

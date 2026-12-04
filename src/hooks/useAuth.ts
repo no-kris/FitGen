@@ -1,9 +1,68 @@
 import { authService } from "../services/firebase/authServices";
 import { activeWorkoutStore } from "../services/storage/activeWorkoutStore";
-import { TOAST_VARIANTS } from "../context/ToastContext";
+import { TOAST_VARIANTS, type ShowToastInput } from "../context/ToastContext";
+import getErrorMessage from "../utils/getErrorMessage";
 
-function mapReauthErrorMessage(error) {
-  switch (error?.code) {
+export interface AuthCredentials {
+  email: string;
+  password: string;
+}
+
+export interface AuthUserIdentity {
+  uid?: string | null;
+  email?: string | null;
+  isAnonymous?: boolean;
+}
+
+export interface UseAuthOptions {
+  user?: AuthUserIdentity | null;
+  clearStorage?: () => void;
+  setShowAuth?: (show: boolean) => void;
+  deleteAll?: () => Promise<unknown>;
+  showToast?: (input: ShowToastInput) => string | null;
+}
+
+export type AccountDeletionStage = "reauthenticate" | "firestore" | "auth";
+
+export interface AccountDeletionError extends Error {
+  code?: string;
+  stage: AccountDeletionStage;
+}
+
+export interface DeleteAccountResult {
+  deleted: true;
+}
+
+export interface UseAuthResult {
+  handleSignUp: (userData: AuthCredentials) => Promise<void>;
+  handleLogin: (userData: AuthCredentials) => Promise<void>;
+  handleResetPassword: (email: string) => Promise<void>;
+  handleLogout: () => Promise<void>;
+  handleDeleteAccount: (password: string) => Promise<DeleteAccountResult>;
+}
+
+function getErrorCode(error: unknown): string | undefined {
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "string"
+  ) {
+    return (error as { code: string }).code;
+  }
+  return undefined;
+}
+
+function createAccountDeletionError(
+  message: string,
+  stage: AccountDeletionStage,
+  code?: string
+): AccountDeletionError {
+  return Object.assign(new Error(message), { code, stage });
+}
+
+function mapReauthErrorMessage(error: unknown): string {
+  switch (getErrorCode(error)) {
     case "auth/wrong-password":
     case "auth/invalid-credential":
       return "Incorrect password. Please try again.";
@@ -15,8 +74,9 @@ function mapReauthErrorMessage(error) {
     case "auth/user-not-found":
       return "Unable to verify your account. Please log out and sign back in.";
     default:
-      return (
-        error?.message || "Failed to verify your password. Please try again."
+      return getErrorMessage(
+        error,
+        "Failed to verify your password. Please try again."
       );
   }
 }
@@ -27,8 +87,8 @@ export function useAuth({
   setShowAuth,
   deleteAll,
   showToast,
-} = {}) {
-  const handleSignUp = async (userData) => {
+}: UseAuthOptions = {}): UseAuthResult {
+  const handleSignUp = async (userData: AuthCredentials): Promise<void> => {
     try {
       await authService.signUp(userData.email, userData.password);
       showToast?.({
@@ -42,7 +102,7 @@ export function useAuth({
     }
   };
 
-  const handleLogin = async (userData) => {
+  const handleLogin = async (userData: AuthCredentials): Promise<void> => {
     try {
       await authService.signIn(userData.email, userData.password);
       setShowAuth?.(false);
@@ -52,7 +112,7 @@ export function useAuth({
     }
   };
 
-  const handleResetPassword = async (email) => {
+  const handleResetPassword = async (email: string): Promise<void> => {
     try {
       await authService.resetPassword(email);
     } catch (error) {
@@ -60,7 +120,9 @@ export function useAuth({
     }
   };
 
-  const handleDeleteAccount = async (password) => {
+  const handleDeleteAccount = async (
+    password: string
+  ): Promise<DeleteAccountResult> => {
     if (!user || !user.uid) {
       throw new Error("No authenticated user found.");
     }
@@ -75,36 +137,34 @@ export function useAuth({
       await authService.reauthenticate(password);
     } catch (error) {
       console.error("Account deletion re-authentication failed:", error);
-      const err = new Error(mapReauthErrorMessage(error));
-      err.code = error?.code;
-      err.stage = "reauthenticate";
-      throw err;
+      throw createAccountDeletionError(
+        mapReauthErrorMessage(error),
+        "reauthenticate",
+        getErrorCode(error)
+      );
     }
 
     try {
       await deleteAll();
     } catch (error) {
       console.error("Failed to delete user data:", error);
-      const err = new Error(
-        "Failed to delete your cloud data. Your account was not deleted. Please try again."
+      throw createAccountDeletionError(
+        "Failed to delete your cloud data. Your account was not deleted. Please try again.",
+        "firestore",
+        getErrorCode(error)
       );
-      err.code = error?.code;
-      err.stage = "firestore";
-      throw err;
     }
 
     try {
       await authService.deleteAccount();
     } catch (error) {
       console.error("Failed to delete auth account:", error);
+      const code = getErrorCode(error);
       const message =
-        error?.code === "auth/requires-recent-login"
+        code === "auth/requires-recent-login"
           ? "Your session expired before account deletion completed. Please re-enter your password and try again."
           : "Your cloud data was deleted, but we could not remove your login account. Please try again.";
-      const err = new Error(message);
-      err.code = error?.code;
-      err.stage = "auth";
-      throw err;
+      throw createAccountDeletionError(message, "auth", code);
     }
 
     activeWorkoutStore.clear();
@@ -114,7 +174,7 @@ export function useAuth({
     return { deleted: true };
   };
 
-  const handleLogout = async () => {
+  const handleLogout = async (): Promise<void> => {
     try {
       await authService.logout();
     } catch (error) {

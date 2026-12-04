@@ -5,27 +5,35 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactElement,
 } from "react";
 import Modal from "./components/ui/Modal";
 import ToastProvider from "./components/ui/ToastProvider";
 import AuthModal from "./features/auth/AuthModal";
 import Layout from "./components/layout/Layout";
 import { activeWorkoutStore } from "./services/storage/activeWorkoutStore";
-import { AuthContext } from "./context/AuthContext";
-import { DataContext } from "./context/DataContext";
+import { AuthContext, type AuthContextValue } from "./context/AuthContext";
+import { DataContext, type DataContextValue } from "./context/DataContext";
 import { useAuthObserver } from "./hooks/useAuthObserver";
 import { useUserData } from "./hooks/useUserData";
+import type {
+  ActiveWorkoutSession,
+  AppView,
+  UserProfile,
+  WorkoutPlan,
+} from "./types";
 import { DEFAULT_VIEW, VIEWS, getViewConfig } from "./views";
 
-function App() {
-  const [view, setView] = useState(DEFAULT_VIEW);
-  const [showAuth, setShowAuth] = useState(false);
-  const [activeWorkout, setActiveWorkout] = useState(null);
-  const [isSavingPlan, setIsSavingPlan] = useState(false);
-  const [isResettingProgram, setIsResettingProgram] = useState(false);
-  const clearLocalDataRef = useRef(null);
+function App(): ReactElement {
+  const [view, setView] = useState<AppView>(DEFAULT_VIEW);
+  const [showAuth, setShowAuth] = useState<boolean>(false);
+  const [activeWorkout, setActiveWorkout] =
+    useState<ActiveWorkoutSession | null>(null);
+  const [isSavingPlan, setIsSavingPlan] = useState<boolean>(false);
+  const [isResettingProgram, setIsResettingProgram] = useState<boolean>(false);
+  const clearLocalDataRef = useRef<(() => void) | null>(null);
 
-  const clearStorage = useCallback(() => {
+  const clearStorage = useCallback((): void => {
     clearLocalDataRef.current?.();
     setActiveWorkout(null);
     activeWorkoutStore.clear();
@@ -33,12 +41,12 @@ function App() {
     setIsResettingProgram(false);
   }, []);
 
-  const handleLogoutEvent = useCallback(() => {
+  const handleLogoutEvent = useCallback((): void => {
     clearStorage();
     setView(VIEWS.WELCOME);
   }, [clearStorage]);
 
-  const handleSyncComplete = useCallback((hasPlan) => {
+  const handleSyncComplete = useCallback((hasPlan: boolean): void => {
     setView((currentView) =>
       currentView === VIEWS.WELCOME
         ? hasPlan
@@ -69,7 +77,7 @@ function App() {
   }, [clearLocalData]);
 
   const handleSavePlan = useCallback(
-    async (nextPlan, nextProfile) => {
+    async (nextPlan: WorkoutPlan, nextProfile: UserProfile): Promise<void> => {
       setIsSavingPlan(true);
       try {
         await savePlan(nextPlan, nextProfile);
@@ -81,7 +89,7 @@ function App() {
     [savePlan]
   );
 
-  const handleResetSystem = useCallback(async () => {
+  const handleResetSystem = useCallback(async (): Promise<void> => {
     setIsResettingProgram(true);
     try {
       await resetProgram();
@@ -93,11 +101,11 @@ function App() {
     }
   }, [resetProgram]);
 
-  const handleCloseAuth = useCallback(() => {
+  const handleCloseAuth = useCallback((): void => {
     setShowAuth(false);
   }, []);
 
-  const authContextValue = useMemo(
+  const authContextValue = useMemo<AuthContextValue>(
     () => ({
       user,
       setUser,
@@ -107,7 +115,7 @@ function App() {
     [user, setUser, showAuth]
   );
 
-  const dataContextValue = useMemo(
+  const dataContextValue = useMemo<DataContextValue>(
     () => ({
       profile,
       plan,

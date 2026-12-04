@@ -1,9 +1,14 @@
-import NavIcon from "../ui/NavIcon";
+import type { ReactElement, ReactNode } from "react";
 import { Calendar, Dumbbell, User } from "lucide-react";
+import NavIcon from "../ui/NavIcon";
 import { useDataContext } from "../../context/DataContext";
 import { VIEWS, getViewConfig } from "../../views";
 
-export default function Layout({ children }) {
+export interface LayoutProps {
+  children: ReactNode;
+}
+
+export default function Layout({ children }: LayoutProps): ReactElement {
   const { view, setView } = useDataContext();
   const { showNav } = getViewConfig(view);
 
@@ -13,7 +18,7 @@ export default function Layout({ children }) {
         {children}
       </div>
       {showNav && (
-        <div className="bottom-nav">
+        <nav className="bottom-nav" aria-label="Primary navigation">
           <NavIcon
             icon={Calendar}
             label="PLAN"
@@ -32,7 +37,7 @@ export default function Layout({ children }) {
             onClick={() => setView(VIEWS.PROFILE)}
             active={view === VIEWS.PROFILE}
           />
-        </div>
+        </nav>
       )}
     </div>
   );

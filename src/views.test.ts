@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+import type { ComponentType } from "react";
+import type { ActiveWorkoutSession, WorkoutPlan } from "./types";
 
 vi.mock("./features/onboarding/WelcomeScreen", () => ({
   default: function MockWelcomeScreen() {
@@ -119,9 +121,19 @@ describe("views registry", () => {
   });
 
   describe("VIEWS.PROFILE resolveComponent", () => {
-    const samplePlan = { programName: "PPL", weeks: [] };
+    const samplePlan: WorkoutPlan = {
+      programName: "PPL",
+      totalWeeks: 4,
+      weeks: [],
+    };
 
-    it.each([
+    it.each<{
+      plan: WorkoutPlan | null;
+      isSavingPlan: boolean;
+      isResettingProgram: boolean;
+      expected: ComponentType;
+      label: string;
+    }>([
       {
         plan: null,
         isSavingPlan: false,
@@ -179,7 +191,7 @@ describe("views registry", () => {
         label: "ProfileSetupForm (saving overrides reset)",
       },
     ])(
-      "resolves $label when plan=$plan, isSavingPlan=$isSavingPlan, isResettingProgram=$isResettingProgram",
+      "resolves $label when isSavingPlan=$isSavingPlan, isResettingProgram=$isResettingProgram",
       ({ plan, isSavingPlan, isResettingProgram, expected }) => {
         expect(
           VIEW_REGISTRY[VIEWS.PROFILE].resolveComponent({
@@ -200,10 +212,15 @@ describe("views registry", () => {
 
   describe("VIEWS.ACTIVE resolveComponent", () => {
     it("resolves ActiveWorkout when activeWorkout is present and null when absent", () => {
+      const session: ActiveWorkoutSession = {
+        weekNumber: 1,
+        dayNumber: 1,
+        dayName: "Monday",
+        focus: "Push",
+        exercises: [],
+      };
       expect(
-        VIEW_REGISTRY[VIEWS.ACTIVE].resolveComponent({
-          activeWorkout: { weekNumber: 1, dayName: "Monday" },
-        })
+        VIEW_REGISTRY[VIEWS.ACTIVE].resolveComponent({ activeWorkout: session })
       ).toBe(ActiveWorkout);
       expect(
         VIEW_REGISTRY[VIEWS.ACTIVE].resolveComponent({ activeWorkout: null })
@@ -221,7 +238,7 @@ describe("views registry", () => {
       }
     );
 
-    it.each([
+    it.each<unknown>([
       "unknown",
       "",
       null,
