@@ -137,35 +137,36 @@ describe("single-source re-exports, Edge safety, and TypeScript migration hygien
   });
 
   it("removes duplicated helper definitions and dead constants from consumers", () => {
+    const planValidationPatterns = [
+      /\bWEEKDAY_MAP\b/,
+      /\bSETS_RANGE_PATTERN\b/,
+      /\bREST_COMPOUND_PATTERN\b/,
+      /\bfunction\s+isPlainObject\b/,
+      /\bfunction\s+normalizeWeekday\b/,
+      /\bfunction\s+sanitizeSetsCount\b/,
+      /\bfunction\s+parseStrictRestSeconds\b/,
+    ];
+    const requestValidationPatterns = [
+      /\bWEEKDAY_MAP\b/,
+      /\bfunction\s+isPlainObject\b/,
+      /\bfunction\s+normalizeWeekday\b/,
+      /\bfunction\s+normalizeProfileText\b/,
+    ];
+    const promptPatterns = [
+      /\bDEFAULT_EMPTY_VALUE\b/,
+      /\bfunction\s+isEmptyOrNone\b/,
+      /\bfunction\s+normalizeProfileText\b/,
+    ];
+
     const consumerChecks = [
-      [
-        "../../api/_validatePlan.js",
-        [
-          /\bWEEKDAY_MAP\b/,
-          /\bSETS_RANGE_PATTERN\b/,
-          /\bREST_COMPOUND_PATTERN\b/,
-          /\bfunction\s+isPlainObject\b/,
-          /\bfunction\s+normalizeWeekday\b/,
-          /\bfunction\s+sanitizeSetsCount\b/,
-          /\bfunction\s+parseStrictRestSeconds\b/,
-        ],
-      ],
-      [
-        "../../api/_requestValidation.js",
-        [
-          /\bWEEKDAY_MAP\b/,
-          /\bfunction\s+isPlainObject\b/,
-          /\bfunction\s+normalizeWeekday\b/,
-        ],
-      ],
-      [
-        "../../api/_prompts.js",
-        [
-          /\bDEFAULT_EMPTY_VALUE\b/,
-          /\bfunction\s+isEmptyOrNone\b/,
-          /\bfunction\s+normalizeProfileText\b/,
-        ],
-      ],
+      ["../../api/_validatePlan.ts", planValidationPatterns],
+      ["../../api/_validatePlanOptions.ts", planValidationPatterns],
+      ["../../api/_validatePlanWeek.ts", planValidationPatterns],
+      ["../../api/_requestValidation.ts", requestValidationPatterns],
+      ["../../api/_requestFieldValidators.ts", requestValidationPatterns],
+      ["../../api/_validateGenerateWeekBody.ts", requestValidationPatterns],
+      ["../../api/_prompts.ts", promptPatterns],
+      ["../../api/_promptFormatters.ts", promptPatterns],
       ["../../api/_rateLimit.ts", [/\bfunction\s+formatRetryWait\b/]],
       ["../../api/_rateLimitConfig.ts", [/\bfunction\s+formatRetryWait\b/]],
       ["../services/api/callModel.ts", [/\bfunction\s+formatRetryWait\b/]],
@@ -180,6 +181,17 @@ describe("single-source re-exports, Edge safety, and TypeScript migration hygien
           `${relPath} still contains duplicate ${pattern}`
         ).not.toMatch(pattern);
       }
+    }
+
+    for (const removedPath of [
+      "../../api/_validatePlan.js",
+      "../../api/_requestValidation.js",
+      "../../api/_prompts.js",
+    ]) {
+      expect(
+        existsSync(new URL(removedPath, import.meta.url)),
+        `${removedPath} must be removed`
+      ).toBe(false);
     }
   });
 });

@@ -1,9 +1,7 @@
 import type {
   ApiErrorResponse,
-  GenerateWeekRequest,
   GenerateWeekResponse,
 } from "../src/types/api";
-import type { NextWeekPlanResult } from "../src/types/plan";
 import { withAuth, createJsonResponse } from "./_utils";
 import { validateGenerateWeekBody } from "./_requestValidation";
 import {
@@ -38,7 +36,7 @@ export default withAuth(async (body, auth) => {
   const rateLimitHeaders = buildRateLimitHeaders(rateLimit);
 
   const { profile, programName, lastWeek, recentWorkouts, feedback } =
-    reqCheck.data as GenerateWeekRequest;
+    reqCheck.data;
   const expectedWeekNumber = lastWeek.weekNumber + 1;
 
   const prompt = buildNextWeekPrompt({
@@ -88,7 +86,7 @@ export default withAuth(async (body, auth) => {
   }
 
   const responsePayload: GenerateWeekResponse = {
-    plan: planCheck.plan as NextWeekPlanResult,
+    plan: planCheck.plan,
   };
   return createJsonResponse(responsePayload, 200, rateLimitHeaders);
 });

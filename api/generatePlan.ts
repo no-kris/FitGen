@@ -3,7 +3,6 @@ import type {
   GeneratePlanRequest,
   GeneratePlanResponse,
 } from "../src/types/api";
-import type { WorkoutPlan } from "../src/types/plan";
 import { withAuth, createJsonResponse } from "./_utils";
 import { validateGeneratePlanBody } from "./_requestValidation";
 import {
@@ -37,7 +36,7 @@ export default withAuth(async (body, auth) => {
   }
   const rateLimitHeaders = buildRateLimitHeaders(rateLimit);
 
-  const requestData = reqCheck.data as GeneratePlanRequest;
+  const requestData: GeneratePlanRequest = reqCheck.data;
   const prompt = buildInitialPlanPrompt(requestData);
 
   let aiText: string;
@@ -80,7 +79,7 @@ export default withAuth(async (body, auth) => {
   }
 
   const responsePayload: GeneratePlanResponse = {
-    plan: planCheck.plan as WorkoutPlan,
+    plan: planCheck.plan,
   };
   return createJsonResponse(responsePayload, 200, rateLimitHeaders);
 });

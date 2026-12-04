@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import defaultValidate, { validatePlan } from "../../api/_validatePlan";
 
@@ -45,6 +46,13 @@ describe("validatePlan", () => {
   it("exports validatePlan as both named and default export", () => {
     expect(validatePlan).toBeTypeOf("function");
     expect(defaultValidate).toBe(validatePlan);
+  });
+
+  it("migrates api/_validatePlan.js to api/_validatePlan.ts, _validatePlanOptions.ts, and _validatePlanWeek.ts", () => {
+    expect(existsSync(new URL("../../api/_validatePlan.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_validatePlanOptions.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_validatePlanWeek.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_validatePlan.js", import.meta.url))).toBe(false);
   });
 
   describe("initial & week mode happy paths", () => {

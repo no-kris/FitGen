@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as promptsModule from "../../api/_prompts";
 
@@ -35,6 +36,12 @@ function makeLastWeek(overrides = {}) {
 }
 
 describe("api/_prompts helpers", () => {
+  it("migrates api/_prompts.js to api/_prompts.ts + api/_promptFormatters.ts", () => {
+    expect(existsSync(new URL("../../api/_prompts.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_promptFormatters.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../../api/_prompts.js", import.meta.url))).toBe(false);
+  });
+
   it("exports DEFAULT_DURATION_MINUTES = 60 and normalizes profile text identically to client", () => {
     const { DEFAULT_DURATION_MINUTES, normalizeProfileText } = getPrompts();
     expect(DEFAULT_DURATION_MINUTES).toBe(60);
