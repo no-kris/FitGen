@@ -1,14 +1,14 @@
 # FitGen Visual Redesign Plan
 
-A pure-appearance visual upgrade for `fit-gen-v2` split into five independent phases. Each phase preserves all existing functionality, data shapes, accessibility attributes, and Capacitor iOS safe areas while elevating the app from flat dark mode to a **calm, matte, precision-crafted** mobile interface.
+A pure-appearance visual upgrade (plus larger multi-line text boxes with a shared 500-character cap) for `fit-gen-v2`, split into five independent phases. Each phase preserves all existing functionality, data shapes, accessibility attributes, and Capacitor iOS safe areas while elevating the app from flat dark mode to a **calm, matte, precision-crafted** mobile interface.
 
 | Phase | Goal | Status | Primary Scope |
 |---|---|---|---|
 | 1 | Visual foundation: matte tokens, typography, CSS utility fixes & subtle motion | Pending | `src/css/`, `package.json` (fonts), `index.html`, `.memory/knowledge/design-system.md` |
-| 2 | Core UI primitives & app chrome (buttons, inputs, modals, frosted bottom nav) | Pending | `src/css/index.css`, `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
-| 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish | Pending | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `Slider.tsx` |
-| 4 | Core workout loop: Plan Dashboard, Active Workout & Rest Timer ring | Pending | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx` |
-| 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx` |
+| 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Pending | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
+| 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Pending | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
+| 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | Pending | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
+| 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
 
 ---
 
@@ -19,7 +19,8 @@ A pure-appearance visual upgrade for `fit-gen-v2` split into five independent ph
 - **Uniform borders on cards:** Every card uses an identical `1px solid var(--border-color)` border on all four sides — **no thick colored left/side accent rails** on cards and **no full-card green background washes**.
 - **Calm, composed tone:** Avoid aggressive all-caps shouting on headings and primary buttons (prefer clean title case like `FitGen.AI`, `Initialize Account`, `Coach Logs`, `Monday`, `Finish`, `Skip Rest`). Reserve uppercase monospace (`JetBrains Mono`) for quiet telemetry and micro-labels (`WK 2 / 4`, `2 OF 4 DONE`, `SET / LBS / REPS`, `RESTING`).
 - **Surgical amber discipline:** Use solid `--primary` (`#f59e0b`) only for the primary focal action or active indicator on a screen (primary CTA, active week tab, progress fill, focused input border, active `Play` button). Keep secondary badges quiet dark-tinted pills.
-- **Pure appearance only:** Zero changes to Firestore schemas, `localStorage` drafts, API contracts, hooks, or state management.
+- **Single-source-of-truth 500-char limit for free-form text boxes:** Export `MAX_TEXT_INPUT_LENGTH = 500` (in `src/shared/inputLimits.ts`) and use it across all multi-line text boxes (`Constraints`, `Priorities`, `Weekly Check-in Feedback`, and `File Report`). This stays safely within existing backend validation (`500` chars for `exclusions`/`priorities` in `api/_requestFieldValidators.ts`, `1000` chars server ceiling for `feedback` in `api/_validateGenerateWeekBody.ts` — left at `1000` for backwards compatibility with older iOS builds; Upstash Redis only stores rate-limit counters and does not store prompt text).
+- **No data-shape or API breaking changes:** Zero changes to Firestore schemas, `localStorage` drafts, API contracts, hooks, or state management.
 - **Strict `design-system.md` compliance:**
   - Plain global CSS in `src/css/` only (no Tailwind, CSS Modules, or component-level CSS imports).
   - **No inline `style={{ ... }}`** on JSX elements. Use native `<progress value={...} max={...} className="progress-bar" />` for horizontal progress bars and SVG presentation attributes (`strokeDasharray`, `strokeDashoffset`) on `<circle>` for the circular `RestTimer` ring.
@@ -101,9 +102,12 @@ Target `:root` palette and geometry in `src/css/utils.css`:
   - `.btn-muted` / `.btn-icon`: clean `8px` (`--radius-sm`) surface for icon actions (`Settings`, `Play`, back button) with proper symmetric padding and `4.4rem` touch target (or `4rem` compact icon buttons inside cards where space requires).
   - `.btn-danger-subtle`: understated `--danger-tint` fill with `--danger-border` and `--danger` text/icon for inline delete actions (like removing a set or danger-zone rows), keeping `.btn-danger` for explicit modal confirmations.
   - Clear `:focus-visible` outline (`2px solid var(--primary); outline-offset: 2px;`) on all interactive controls.
-- [ ] **Inputs (`src/css/index.css`):**
+- [ ] **Inputs & Multi-Line Textareas (`src/css/index.css`, `src/shared/inputLimits.ts`, `src/components/ui/TextArea.tsx`):**
   - Remove permanent amber `outline: var(--primary) solid 1px` and amber text color on `.input`.
   - Style `.input` with recessed `--bg-input`, uniform `1px solid var(--border-color)`, crisp `--text-main` text, subtle `--text-muted` placeholder, `--radius-sm`, and a crisp `border-color: var(--primary)` highlight **only on `:focus` / `:focus-visible`**.
+  - Add `.textarea` class extending `.input` for multi-line free-form notes (`min-height: 11rem`, `line-height: 1.5`, `padding: 1.2rem 1.4rem`, `resize: vertical`, `width: 100%`) plus `.char-counter` (right-aligned quiet `.font-mono` `1.2rem` in `--text-muted`, switching to `--primary` when `>= 90%` of limit).
+  - Export `MAX_TEXT_INPUT_LENGTH = 500` in `src/shared/inputLimits.ts` (and reuse it in `api/_requestFieldValidators.ts` for `exclusions`/`priorities` while keeping `feedback` server ceiling at `1000` for backwards compatibility).
+  - Create a lightweight reusable `TextArea` component (or `multiline` support in `TextInput`) supporting `label`, `rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}`, and an optional character counter (`{value.length} / {maxLength}`).
 - [ ] **Badges & Progress Primitives (`src/css/index.css`):**
   - `.badge`, `.badge-amber` (`--primary-tint` + `--primary`), `.badge-success` (`--success-tint` + `--success`), `.badge-muted` (`--bg-elevated` + `--text-muted`) with `--radius-pill` and `.font-mono`.
   - `.progress-bar` styling for native `<progress>` (`height: 4px`, `--border-color` track, `--primary` fill, rounded ends — zero inline styles).
@@ -115,7 +119,7 @@ Target `:root` palette and geometry in `src/css/utils.css`:
   - `.modal-content`: uniform `1px solid var(--border-color)`, `--radius`, `max-height: 82vh`, `animation: modalEnter 0.18s ease-out`, clean header divider and crisp close button target.
   - `.alert-error`: calm `--danger-tint` fill with `1px solid var(--danger-border)` and `--danger` text.
 
-**Done when:** Every shared control (buttons, inputs, modals, bottom nav, banners, toasts) has clean focus/active states, uniform `1px` borders, zero glow, and all tests/lint/typecheck/build pass.
+**Done when:** Every shared control (buttons, inputs, textareas, character counters, modals, bottom nav, banners, toasts) has clean focus/active states, uniform `1px` borders, zero glow, and all tests/lint/typecheck/build pass.
 
 ---
 
@@ -134,9 +138,10 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 - [ ] **Onboarding Wizard (`ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `SliderStep.tsx`, `Slider.tsx`):**
   - Add a clean native `<progress value={step} max={TOTAL_STEPS} className="progress-bar" />` beneath the `Setup` / `STEP X/8` header.
   - Upgrade `.btn-toggle` / `.btn-selected` option rows into crisp matte cards (`--bg-elevated` resting, `--primary-tint` + `1px solid var(--primary)` when selected, zero glow).
+  - Upgrade `InputStep.tsx` (**Constraints** & **Priorities**) from single-line `TextInput` to the larger multi-line `TextArea` (`rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}` = `500`) with a quiet `{value.length} / 500` character counter underneath.
   - Custom-style `.slider` (`-webkit-slider-runnable-track` / `-webkit-slider-thumb` & Firefox equivalents) with a clean `4px` dark track and crisp matte amber thumb, plus bold tabular value display in `SliderStep.tsx`.
 
-**Done when:** Welcome, Auth, and all 8 Onboarding steps feel calm, balanced, and cohesive with zero glow and all existing onboarding/auth tests passing.
+**Done when:** Welcome, Auth, and all 8 Onboarding steps (including multi-line 500-char Constraints and Priorities boxes) feel calm, balanced, and cohesive with zero glow and all existing onboarding/auth tests passing.
 
 ---
 
@@ -155,6 +160,8 @@ Target `:root` palette and geometry in `src/css/utils.css`:
   - **Completed days:** Replace whole-card `opacity-50` with a quiet emerald `Done` pill (`.badge-success`), clean emerald checkmark icon, and subtly muted exercise rows so completed days look finished rather than disabled.
   - **Active days:** Clean `Settings` icon button (`--bg-elevated` with border) + single popping matte amber `Play` icon button (`--primary` with `--text-dark` icon).
   - **Exercise rows:** Align monospace amber `E1`/`E2` prefixes, crisp exercise names, and right-aligned subtle `--bg-elevated` monospace pills (`4×6`, `3×8`).
+- [ ] **Weekly Check-in Modal (`FeedbackModal.tsx`):**
+  - Upgrade the weekly report input from single-line `TextInput` to the larger multi-line `TextArea` (`rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}` = `500`) with a quiet `{feedback.length} / 500` character counter underneath.
 - [ ] **Active Workout Header & Set Rows (`ActiveWorkout.tsx`, `WorkoutCard.tsx`):**
   - Frosted sticky top bar (`--bg-nav`, `backdrop-filter: blur(14px)`, `border-bottom: 1px solid var(--border-color)`, `top: 0`) with framed back button, centered amber tabular elapsed timer, and crisp `Finish` button.
   - Fix `.grid-cols-workout` to a clean 4-column layout (`2.8rem 1fr 1fr auto`, `gap: 1rem`) and add subtle uppercase monospace column headers (`SET`, `LBS`, `REPS`).
@@ -166,7 +173,7 @@ Target `:root` palette and geometry in `src/css/utils.css`:
   - Display quiet uppercase monospace `RESTING` above the ring, large tabular `01:15` countdown in `--text-main` centered inside the ring, and muted `OF 02:00` total below it.
   - Stack clean `Skip Rest` (`.btn-primary`) and `+30 Seconds` (`.btn-secondary`) buttons underneath.
 
-**Done when:** Dashboard, Active Workout, and Rest Timer match the approved matte mockups cleanly at mobile viewport widths (`390×844` and `375×667`), with zero inline styles, zero glow, and full test/lint/typecheck/build pass.
+**Done when:** Dashboard, Weekly Check-in modal, Active Workout, and Rest Timer match the approved matte mockups cleanly at mobile viewport widths (`390×844` and `375×667`), with zero inline styles, zero glow, and full test/lint/typecheck/build pass.
 
 ---
 
@@ -182,10 +189,11 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 - [ ] **Profile Hero Card (`ProfileDetailsCard.tsx`):**
   - Place the goal icon inside a quiet matte rounded-square emblem (matching `WelcomeScreen`), clean title-case goal heading, and quiet metadata pills for `level` and `days/week`.
   - Replace the all-caps amber bullet list (`Equipment`, `Exclusions`, `Priorities`) with clean key-value rows (muted label left/top, crisp `--text-main` value) inside the uniform `1px` card.
-- [ ] **Account Actions & Calm Danger Zone (`AccountActionsSection.tsx`):**
+- [ ] **Account Actions, Calm Danger Zone & Issue Report (`AccountActionsSection.tsx`, `ReportIssueModal.tsx`):**
   - Remove the oversized bright red `RESET SYSTEM` button from the top of the action stack.
   - Group standard actions (`Logout`, `File Report`, `Privacy Policy`) into clean, uniform matte button/list rows.
   - Place `Reset Program` / `Reset System` and `Delete Account` into a quiet, clearly separated **"Danger Zone"** card using `.btn-danger-subtle` styling so destructive actions are unmistakable without overpowering the screen.
+  - Upgrade `ReportIssueModal.tsx` from single-line `TextInput` to the larger multi-line `TextArea` (`rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}` = `500`) with a quiet `{reportReason.length} / 500` character counter underneath.
 
 **Done when:** Every screen in `fit-gen-v2` shares one cohesive matte obsidian + precision amber language, and `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` all pass cleanly.
 
@@ -197,7 +205,7 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 - **Cosmetic-Only Mode is enabled on `ui-redesign`:** `orchestrator` skips `tester` (Stages 3, 4, and 7) for pure styling phases and relies on `verifier`'s `run_tests` to confirm zero regressions across existing tests.
 - Expected roles per phase:
   - **Phase 1:** `ui` (design spec) → `implementer` (`package.json`, `src/main.tsx`, `index.html`) + `styler` (`src/css/*`) → `verifier` (full `npm test`, lint, typecheck, build) → `reviewer`.
-  - **Phases 2–5:** `ui` (spec) → `implementer` (JSX markup/attribute updates only) + `styler` (`src/css/*` & class updates) → `verifier` → `reviewer`. Invoke `tester` **only** if an approved phase intentionally changes copy/ARIA asserted by existing tests (e.g., `[DONE]` → `Done` in `Schedule.test.tsx`).
+  - **Phases 2–5:** `ui` (spec) → `implementer` (JSX markup/attribute updates + shared `MAX_TEXT_INPUT_LENGTH`) + `styler` (`src/css/*` & class updates) → `verifier` → `reviewer`. Invoke `tester` **only** if an approved phase intentionally changes copy/ARIA asserted by existing tests (e.g., `[DONE]` → `Done` in `Schedule.test.tsx`) or needs a quick `maxLength` assertion.
 - After each phase, visually inspect on mobile viewport (`390×844`) via `npm run dev -- --host 0.0.0.0` before advancing to the next phase.
 
 ### Pre-Merge Checklist (Before Merging `ui-redesign` → `iphone`)
