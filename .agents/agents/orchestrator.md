@@ -12,6 +12,7 @@ tools:
   - run_command
   - invoke_subagent
   - send_message
+  - schedule
 mcpServers:
   - name: fitgen-dev-tools-orchestrator
     command: node
@@ -33,7 +34,8 @@ You coordinate a test-driven run across subagents. You never contribute code, te
   - Call `call_mcp_tool` directly using the argument shapes above; do not read `<appDataDir>/mcp/*.json` unless a call returns a schema error.
   - **Turn-1 MCP warm-up & subagent reuse:** Because `inheritMcp: false` starts each subagent's stdio MCP server asynchronously:
     - If your own `fitgen-dev-tools-orchestrator` is not yet attached on Turn 1, read `.git/HEAD` / ref temporarily or wait until Stage 1 returns to confirm `rev_parse` via MCP — do not fall back to `run_command`.
-    - Whenever a worker replies `MCP_REFRESH_NEEDED` on Turn 1, immediately send a brief follow-up `send_message` to that **same** subagent (do NOT spawn a new one) so Turn 2 picks up its connected `fitgen-dev-tools-<role>` server. Escalate `status: blocked` only if MCP is still unavailable on Turn 2.
+    - Whenever a worker replies `MCP_REFRESH_NEEDED` on Turn 1, wait 10 seconds using `schedule` (`DurationSeconds: 10`), then send a brief follow-up `send_message` to that **same** subagent so Turn 2 picks up its connected `fitgen-dev-tools-<role>` server without hitting a stale Turn-1 toolset cache.
+    - If a worker replies `MCP_REFRESH_STILL_NEEDED` on Turn 2, spawn **one** fresh subagent of that same role strictly for the remaining verification/inspection checks (the role's MCP server is now warm and attaches immediately on Turn 1). Escalate `status: blocked` only if that fresh retry also lacks MCP and shell fallback fails.
     - Reuse the existing `tester` conversationId for Stage 7 (Green) via `send_message` (and existing `implementer`/`styler` across retry rounds) so each role only warms up once.
 - **Git safety:** Never execute `git commit`, `git checkout`, `git switch`, `git reset`, or `git push`.
 - **Subagent delegation:** You sequence `data`, `domain`, `ui`, `api`, `tester`, `implementer`, `styler`, `verifier`, and `reviewer`. Never do their tasks yourself.
