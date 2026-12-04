@@ -119,7 +119,7 @@ Persisted shapes in Firestore (`users/{uid}` and `users/{uid}/workouts/{id}`) an
 - Utilities and `:root` design tokens live in `utils.css`; component classes (`.card`, `.button`, `.input`,
   `.view-container`, `.toast`) live in `index.css`. Add a class rather than an inline style.
 - Colors, radii and spacing come from the `:root` variables in `utils.css`. No hardcoded hex values.
-- `html { font-size: 62.5% }`, so **1rem = 10px**; `.text-base` is 10px.
+- `html { font-size: 62.5% }`, so **1rem = 10px**; `body` defaults to `1.4rem` (14px) and `.text-base` is `1.3rem` (13px).
 - Utility names look like Tailwind but the values are not Tailwind's. Read
   `utils.css` and `design-system.md`; do not paste classes that do not exist (`text-red-500`, `md:flex`).
 - Do not add Tailwind: its class names would collide with this layer.
