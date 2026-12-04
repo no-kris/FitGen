@@ -1,10 +1,97 @@
-import DisplayStep from "../../../components/ui/DisplayStep";
-import SliderStep from "../../../components/ui/SliderStep";
-import InputStep from "../../../components/ui/InputStep";
+import type { ComponentType, Dispatch, SetStateAction } from "react";
+import type { ProfileFormData, Weekday } from "../../../types";
+import DisplayStep, {
+  type DisplayStepField,
+  type DisplayStepProps,
+} from "../components/DisplayStep";
+import SliderStep, { type SliderStepProps } from "../components/SliderStep";
+import InputStep, { type InputStepProps } from "../components/InputStep";
+import type { InputValueChangeEvent } from "../components/Slider";
 import toggleDay from "./toggleDay";
 
-export const ONBOARDING_STEPS = Object.freeze([
+export type { InputValueChangeEvent };
+
+export type OnboardingStepId =
+  | DisplayStepField
+  | "duration"
+  | "weeks"
+  | "exclusions"
+  | "priorities";
+
+export type OnboardingStepErrors = Partial<
+  Record<OnboardingStepId | "error", string>
+>;
+
+export interface DisplayOnboardingStepConfig {
+  id: DisplayStepField;
+  title: string;
+  component: ComponentType<DisplayStepProps>;
+  getProps: (
+    formData: ProfileFormData,
+    setFormData: Dispatch<SetStateAction<ProfileFormData>>
+  ) => DisplayStepProps;
+  validate: (
+    formData: Partial<ProfileFormData> | null | undefined
+  ) => OnboardingStepErrors;
+}
+
+export interface SliderOnboardingStepConfig {
+  id: "duration" | "weeks";
+  title: string;
+  component: ComponentType<SliderStepProps>;
+  getProps: (
+    formData: ProfileFormData,
+    setFormData: Dispatch<SetStateAction<ProfileFormData>>
+  ) => SliderStepProps;
+  validate: (
+    formData: Partial<ProfileFormData> | null | undefined
+  ) => OnboardingStepErrors;
+}
+
+export interface InputOnboardingStepConfig {
+  id: "exclusions" | "priorities";
+  title: string;
+  component: ComponentType<InputStepProps>;
+  getProps: (
+    formData: ProfileFormData,
+    setFormData: Dispatch<SetStateAction<ProfileFormData>>
+  ) => InputStepProps;
+  validate: (
+    formData: Partial<ProfileFormData> | null | undefined
+  ) => OnboardingStepErrors;
+}
+
+export type OnboardingStepConfig =
+  | DisplayOnboardingStepConfig
+  | SliderOnboardingStepConfig
+  | InputOnboardingStepConfig;
+
+export const INITIAL_PROFILE_FORM_DATA: Readonly<ProfileFormData> =
   Object.freeze({
+    goal: "build muscle",
+    level: "beginner",
+    selectedDays: ["Monday", "Wednesday", "Friday"] as Weekday[],
+    equipment: "full gym",
+    duration: 60,
+    weeks: 6,
+    exclusions: "",
+    priorities: "",
+  });
+
+const WEEKDAYS: readonly Weekday[] = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+export const ONBOARDING_STEPS: readonly OnboardingStepConfig[] = Object.freeze<
+  OnboardingStepConfig[]
+>([
+  Object.freeze<DisplayOnboardingStepConfig>({
     id: "goal",
     title: "TARGET OBJECTIVE",
     component: DisplayStep,
@@ -21,7 +108,7 @@ export const ONBOARDING_STEPS = Object.freeze([
     validate: (formData) =>
       !formData?.goal ? { goal: "Goal is required" } : {},
   }),
-  Object.freeze({
+  Object.freeze<DisplayOnboardingStepConfig>({
     id: "level",
     title: "EXPERIENCE",
     component: DisplayStep,
@@ -38,23 +125,15 @@ export const ONBOARDING_STEPS = Object.freeze([
     validate: (formData) =>
       !formData?.level ? { level: "Level is required" } : {},
   }),
-  Object.freeze({
+  Object.freeze<DisplayOnboardingStepConfig>({
     id: "selectedDays",
     title: "SCHEDULE",
     component: DisplayStep,
     getProps: (formData, setFormData) => ({
-      list: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-      ],
+      list: WEEKDAYS,
       item: "selectedDays",
       formData,
-      handleClick: (day) => toggleDay(day, setFormData, formData),
+      handleClick: (day) => toggleDay(day as Weekday, setFormData, formData),
     }),
     validate: (formData) =>
       !Array.isArray(formData?.selectedDays) ||
@@ -62,7 +141,7 @@ export const ONBOARDING_STEPS = Object.freeze([
         ? { selectedDays: "At least one day is required" }
         : {},
   }),
-  Object.freeze({
+  Object.freeze<DisplayOnboardingStepConfig>({
     id: "equipment",
     title: "EQUIPMENT",
     component: DisplayStep,
@@ -79,7 +158,7 @@ export const ONBOARDING_STEPS = Object.freeze([
     validate: (formData) =>
       !formData?.equipment ? { equipment: "Equipment is required" } : {},
   }),
-  Object.freeze({
+  Object.freeze<SliderOnboardingStepConfig>({
     id: "duration",
     title: "DURATION",
     component: SliderStep,
@@ -100,7 +179,7 @@ export const ONBOARDING_STEPS = Object.freeze([
         ? { duration: "Duration is required" }
         : {},
   }),
-  Object.freeze({
+  Object.freeze<SliderOnboardingStepConfig>({
     id: "weeks",
     title: "WEEKS",
     component: SliderStep,
@@ -121,7 +200,7 @@ export const ONBOARDING_STEPS = Object.freeze([
         ? { weeks: "Weeks is required" }
         : {},
   }),
-  Object.freeze({
+  Object.freeze<InputOnboardingStepConfig>({
     id: "exclusions",
     title: "CONSTRAINTS/INJURIES (optional)",
     component: InputStep,
@@ -137,7 +216,7 @@ export const ONBOARDING_STEPS = Object.freeze([
     }),
     validate: () => ({}),
   }),
-  Object.freeze({
+  Object.freeze<InputOnboardingStepConfig>({
     id: "priorities",
     title: "PRIORITIES/FOCUS (optional)",
     component: InputStep,
@@ -155,9 +234,9 @@ export const ONBOARDING_STEPS = Object.freeze([
   }),
 ]);
 
-export const TOTAL_STEPS = ONBOARDING_STEPS.length;
+export const TOTAL_STEPS: number = ONBOARDING_STEPS.length;
 
-export function getStepConfig(step) {
+export function getStepConfig(step: number): OnboardingStepConfig {
   const numericStep = Number.isInteger(step) ? step : 1;
   const clampedIndex = Math.min(
     Math.max(numericStep - 1, 0),
@@ -166,13 +245,21 @@ export function getStepConfig(step) {
   return ONBOARDING_STEPS[clampedIndex];
 }
 
-export function validateStep(step, formData) {
+export function validateStep(
+  step: number,
+  formData: Partial<ProfileFormData> | null | undefined
+): OnboardingStepErrors {
   const stepConfig = getStepConfig(step);
   const errors = stepConfig.validate(formData);
   return errors && typeof errors === "object" ? errors : {};
 }
 
-export function advanceStep(step, formData, setStep, setErrors) {
+export function advanceStep(
+  step: number,
+  formData: Partial<ProfileFormData> | null | undefined,
+  setStep: Dispatch<SetStateAction<number>>,
+  setErrors: Dispatch<SetStateAction<OnboardingStepErrors>>
+): boolean {
   const stepErrors = validateStep(step, formData);
   const hasErrors = Object.values(stepErrors).some(Boolean);
 

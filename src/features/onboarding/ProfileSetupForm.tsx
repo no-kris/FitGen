@@ -1,17 +1,70 @@
-import { createElement, useRef, useState } from "react";
+import {
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactElement,
+  type SetStateAction,
+} from "react";
 import { Loader2, Settings } from "lucide-react";
 import Button from "../../components/ui/Button";
+import SyncStatusBanner from "../../components/ui/SyncStatusBanner";
 import {
+  INITIAL_PROFILE_FORM_DATA,
   TOTAL_STEPS,
   getStepConfig,
   validateStep,
   advanceStep,
+  type OnboardingStepConfig,
+  type OnboardingStepErrors,
 } from "./helpers/onboardingSteps";
 import generateInitialPlan from "../../utils/generateInitialPlan";
+import getErrorMessage from "../../utils/getErrorMessage";
 import { useAuthContext } from "../../context/AuthContext";
 import { useDataContext } from "../../context/DataContext";
+import type { ProfileFormData } from "../../types";
 
-export default function ProfileSetupForm() {
+function renderActiveStep(
+  activeStep: OnboardingStepConfig,
+  formData: ProfileFormData,
+  setFormData: Dispatch<SetStateAction<ProfileFormData>>
+): ReactElement {
+  switch (activeStep.id) {
+    case "goal":
+    case "level":
+    case "selectedDays":
+    case "equipment": {
+      const StepComponent = activeStep.component;
+      return (
+        <StepComponent
+          key={activeStep.id}
+          {...activeStep.getProps(formData, setFormData)}
+        />
+      );
+    }
+    case "duration":
+    case "weeks": {
+      const StepComponent = activeStep.component;
+      return (
+        <StepComponent
+          key={activeStep.id}
+          {...activeStep.getProps(formData, setFormData)}
+        />
+      );
+    }
+    case "exclusions":
+    case "priorities": {
+      const StepComponent = activeStep.component;
+      return (
+        <StepComponent
+          key={activeStep.id}
+          {...activeStep.getProps(formData, setFormData)}
+        />
+      );
+    }
+  }
+}
+
+export default function ProfileSetupForm(): ReactElement {
   const { user = null } = useAuthContext();
   const {
     handleSavePlan: onSavePlan,
@@ -19,20 +72,14 @@ export default function ProfileSetupForm() {
     error = null,
     retrySync,
   } = useDataContext();
-  const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState({
-    goal: "build muscle",
-    level: "beginner",
-    selectedDays: ["Monday", "Wednesday", "Friday"],
-    equipment: "full gym",
-    duration: 60,
-    weeks: 6,
-    exclusions: "",
-    priorities: "",
-  });
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [errors, setErrors] = useState({});
-  const isGeneratingRef = useRef(false);
+  const [step, setStep] = useState<number>(1);
+  const [formData, setFormData] = useState<ProfileFormData>(() => ({
+    ...INITIAL_PROFILE_FORM_DATA,
+    selectedDays: [...INITIAL_PROFILE_FORM_DATA.selectedDays],
+  }));
+  const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [errors, setErrors] = useState<OnboardingStepErrors>({});
+  const isGeneratingRef = useRef<boolean>(false);
 
   const isSyncFailed = Boolean(user && status === "error");
   const isSyncPending = Boolean(user && status === "loading");
@@ -40,9 +87,8 @@ export default function ProfileSetupForm() {
     Boolean(value)
   );
   const activeStep = getStepConfig(step);
-  const stepProps = activeStep.getProps(formData, setFormData);
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (): Promise<void> => {
     if (isGeneratingRef.current || isSyncPending || isSyncFailed) {
       return;
     }
@@ -52,9 +98,12 @@ export default function ProfileSetupForm() {
     try {
       const plan = await generateInitialPlan(formData);
       await onSavePlan(plan, formData);
-    } catch (error) {
+    } catch (err: unknown) {
       setErrors({
-        error: error?.message || "Failed to generate plan. Please try again.",
+        error: getErrorMessage(
+          err,
+          "Failed to generate plan. Please try again."
+        ),
       });
     } finally {
       isGeneratingRef.current = false;
@@ -62,20 +111,20 @@ export default function ProfileSetupForm() {
     }
   };
 
-  const handleClickNext = () => {
+  const handleClickNext = (): void => {
     if (step === TOTAL_STEPS) {
       const stepErrors = validateStep(step, formData);
       if (Object.values(stepErrors).some(Boolean)) {
         setErrors(stepErrors);
         return;
       }
-      handleGenerate();
+      void handleGenerate();
     } else {
       advanceStep(step, formData, setStep, setErrors);
     }
   };
 
-  const handleBack = () => {
+  const handleBack = (): void => {
     if (isGeneratingRef.current || isGenerating) {
       return;
     }
@@ -87,38 +136,19 @@ export default function ProfileSetupForm() {
     <div className="flex flex-col gap-4">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-2">
-          <Settings size={24} className="text-primary" />
+          <Settings size={24} className="text-primary" aria-hidden="true" />
           <h1 className="text-2xl font-bold">Setup</h1>
         </div>
         <p className="text-lg text-primary uppercase">
           STEP {step}/{TOTAL_STEPS}
         </p>
       </div>
-      {isSyncFailed && (
-        <div
-          role="alert"
-          className="alert-error flex items-center justify-between gap-3"
-        >
-          <span className="text-lg font-bold">
-            {error?.message || "Failed to sync your cloud data."}
-          </span>
-          <Button
-            text="Retry Sync"
-            onClick={() => retrySync?.()}
-            className="button btn-primary text-base font-bold uppercase p-2 letter-spacing-2 shrink-0"
-          />
-        </div>
-      )}
-      {isSyncPending && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="card p-3 flex items-center justify-center gap-2 text-muted text-lg font-bold"
-        >
-          <Loader2 className="animate-spin" size={16} aria-hidden="true" />
-          <span>Syncing your cloud data...</span>
-        </div>
-      )}
+      <SyncStatusBanner
+        isSyncPending={isSyncPending}
+        isSyncFailed={isSyncFailed}
+        error={error}
+        onRetrySync={retrySync}
+      />
       {errorEntries.length > 0 && (
         <div role="alert" className="alert-error flex flex-col gap-2">
           {errorEntries.map(([key, value]) => (
@@ -132,19 +162,18 @@ export default function ProfileSetupForm() {
         <h3 className="text-primary mb-4 text-xl font-bold border-b border-color pb-2 uppercase">
           {activeStep.title}
         </h3>
-        {createElement(activeStep.component, {
-          ...stepProps,
-          key: activeStep.id,
-        })}
+        {renderActiveStep(activeStep, formData, setFormData)}
       </div>
       <div className="flex gap-4 mt-4">
         <Button
+          type="button"
           onClick={handleBack}
           disabled={step === 1 || isGenerating}
           className="button btn-secondary text-xl font-bold w-full p-4"
           text="Back"
         />
         <Button
+          type="button"
           onClick={handleClickNext}
           disabled={
             isGenerating ||

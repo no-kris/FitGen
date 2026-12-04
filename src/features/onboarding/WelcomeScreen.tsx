@@ -1,13 +1,18 @@
+import type { ReactElement } from "react";
 import { Activity } from "lucide-react";
 import Button from "../../components/ui/Button";
 import { useAuthContext } from "../../context/AuthContext";
 
-export default function WelcomeScreen() {
+export default function WelcomeScreen(): ReactElement {
   const { setShowAuth } = useAuthContext();
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center p-6">
-      <Activity size={80} className="text-primary mb-6 logo-icon" />
+      <Activity
+        size={80}
+        className="text-primary mb-6 logo-icon"
+        aria-hidden="true"
+      />
       <h1 className="text-4xl font-bold mb-2 uppercase">
         FitGen<span className="text-primary">.AI</span>
       </h1>
@@ -16,6 +21,7 @@ export default function WelcomeScreen() {
       </p>
       <div className="flex flex-col gap-4 max-w-xs">
         <Button
+          type="button"
           text="Initialize Account"
           onClick={() => setShowAuth(true)}
           className="button btn-primary w-full font-bold text-lg uppercase p-4 letter-spacing-2"

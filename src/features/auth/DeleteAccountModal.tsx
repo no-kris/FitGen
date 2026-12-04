@@ -1,21 +1,28 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ChangeEvent, type ReactElement } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Modal from "../../components/ui/Modal";
 import Button from "../../components/ui/Button";
 import TextInput from "../../components/ui/TextInput";
+import getErrorMessage from "../../utils/getErrorMessage";
+import type { ModalBaseProps } from "../../types";
+
+export interface DeleteAccountModalProps
+  extends Pick<ModalBaseProps, "isOpen" | "onClose"> {
+  onConfirmDelete: (password: string) => Promise<unknown> | void;
+}
 
 export default function DeleteAccountModal({
   isOpen,
   onClose,
   onConfirmDelete,
-}) {
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState(null);
-  const isDeletingRef = useRef(false);
+}: DeleteAccountModalProps): ReactElement {
+  const [password, setPassword] = useState<string>("");
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const isDeletingRef = useRef<boolean>(false);
 
-  const handleClose = () => {
+  const handleClose = (): void => {
     if (isDeletingRef.current || isDeleting) {
       return;
     }
@@ -25,7 +32,7 @@ export default function DeleteAccountModal({
     onClose();
   };
 
-  const handleConfirm = async () => {
+  const handleConfirm = async (): Promise<void> => {
     if (isDeletingRef.current || password.length === 0) {
       return;
     }
@@ -39,9 +46,9 @@ export default function DeleteAccountModal({
       setShowPassword(false);
       setDeleteError(null);
       onClose();
-    } catch (error) {
+    } catch (error: unknown) {
       setDeleteError(
-        error?.message || "Failed to delete account. Please try again."
+        getErrorMessage(error, "Failed to delete account. Please try again.")
       );
     } finally {
       isDeletingRef.current = false;
@@ -65,7 +72,7 @@ export default function DeleteAccountModal({
             label="Confirm Password"
             type={showPassword ? "text" : "password"}
             value={password}
-            onChange={(e) => {
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
               setPassword(e.target.value);
               if (deleteError) {
                 setDeleteError(null);
@@ -81,6 +88,7 @@ export default function DeleteAccountModal({
           />
           <Button
             type="button"
+            text=""
             onClick={() => setShowPassword((prev) => !prev)}
             className="btn-show-password"
             Icon={showPassword ? EyeOff : Eye}
