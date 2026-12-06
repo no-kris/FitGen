@@ -17,7 +17,7 @@ export default function TextInput({
   return (
     <>
       {label && (
-        <label htmlFor={id} className="text-lg font-bold text-muted uppercase">
+        <label htmlFor={id} className="field-label">
           {label}
         </label>
       )}

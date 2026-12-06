@@ -21,14 +21,14 @@ export default function AuthModeSwitch({
           type="button"
           onClick={() => onModeChange("signup")}
           text="CREATE ACCOUNT"
-          className="text-primary"
+          className="auth-mode-link"
           disabled={disabled}
         />
         <Button
           type="button"
           onClick={() => onModeChange("reset")}
           text="FORGOT PASS?"
-          className="text-primary"
+          className="auth-mode-link"
           disabled={disabled}
         />
       </>
@@ -41,7 +41,7 @@ export default function AuthModeSwitch({
         type="button"
         onClick={() => onModeChange("login")}
         text="ALREADY HAVE AN ACCOUNT?"
-        className="text-primary"
+        className="auth-mode-link"
         disabled={disabled}
       />
     );
@@ -53,7 +53,7 @@ export default function AuthModeSwitch({
         type="button"
         onClick={() => onModeChange("login")}
         text="BACK TO LOGIN"
-        className="text-primary"
+        className="auth-mode-link"
         disabled={disabled}
       />
     );

@@ -77,11 +77,11 @@ describe("AuthModal", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "ALREADY HAVE AN ACCOUNT?" }));
     fireEvent.click(screen.getByRole("button", { name: "FORGOT PASS?" }));
-    expect(screen.queryByLabelText("PASSWORD")).toBeNull();
+    expect(screen.queryByLabelText("Password")).toBeNull();
     expect(screen.getByRole("button", { name: "SEND RESET LINK" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "BACK TO LOGIN" }));
-    const passwordInput = screen.getByLabelText<HTMLInputElement>("PASSWORD");
+    const passwordInput = screen.getByLabelText<HTMLInputElement>("Password");
     expect(passwordInput.type).toBe("password");
 
     const showBtn = screen.getByRole("button", { name: "Show password" });
@@ -111,10 +111,10 @@ describe("AuthModal", () => {
     authServiceMock.signIn.mockReturnValueOnce(deferred.promise);
     const { onClose } = renderAuthModal();
 
-    fireEvent.change(screen.getByLabelText("EMAIL"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "athlete@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("PASSWORD"), {
+    fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "secret123" },
     });
 
@@ -130,8 +130,8 @@ describe("AuthModal", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(submitBtn.disabled).toBe(true);
     expect(submitBtn.getAttribute("aria-busy")).toBe("true");
-    expect(screen.getByLabelText<HTMLInputElement>("EMAIL").disabled).toBe(true);
-    expect(screen.getByLabelText<HTMLInputElement>("PASSWORD").disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("Email").disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("Password").disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Show password" }).disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "CREATE ACCOUNT" }).disabled).toBe(true);
     expect(authServiceMock.signIn).toHaveBeenCalledTimes(1);
@@ -154,7 +154,7 @@ describe("AuthModal", () => {
     const { onClose } = renderAuthModal();
 
     fireEvent.click(screen.getByRole("button", { name: "FORGOT PASS?" }));
-    fireEvent.change(screen.getByLabelText("EMAIL"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "reset@example.com" },
     });
 
@@ -183,10 +183,10 @@ describe("AuthModal", () => {
     const { onClose } = renderAuthModal();
 
     fireEvent.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
-    fireEvent.change(screen.getByLabelText("EMAIL"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "new@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("PASSWORD"), {
+    fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "strong-pass-123" },
     });
     fireEvent.click(screen.getByRole("button", { name: "REGISTER IDENTITY" }));
@@ -209,10 +209,10 @@ describe("AuthModal", () => {
     const { onClose: failClose } = renderAuthModal();
 
     fireEvent.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
-    fireEvent.change(screen.getByLabelText("EMAIL"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "fail@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("PASSWORD"), {
+    fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "bad-pass" },
     });
     fireEvent.click(screen.getByRole("button", { name: "REGISTER IDENTITY" }));

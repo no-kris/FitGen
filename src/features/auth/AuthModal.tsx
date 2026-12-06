@@ -99,61 +99,68 @@ export default function AuthModal({ onClose }: AuthModalProps): ReactElement {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="auth-form">
       {isSubmitting && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="card p-3 text-muted text-lg font-bold text-center"
-        >
+        <div role="status" aria-live="polite" className="auth-status">
           {PENDING_LABELS[mode]}
         </div>
       )}
       {!isSubmitting && errorMessage && (
-        <div role="alert" className="alert-error text-lg font-bold text-center">
+        <div role="alert" className="alert-error text-center font-semibold">
           {errorMessage}
         </div>
       )}
-      <div className="flex flex-col">
-        <TextInput
-          label="EMAIL"
-          type="email"
-          id="email"
-          value={email}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setEmail(e.target.value)
-          }
-          disabled={isSubmitting}
-          className="input input-bordered w-full text-primary"
-          placeholder="USER@MAIL.COM"
-        />
+      <div className="auth-fields">
+        <div className="auth-field">
+          <TextInput
+            label="Email"
+            type="email"
+            id="email"
+            value={email}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setEmail(e.target.value)
+            }
+            disabled={isSubmitting}
+            className="input"
+            placeholder="user@mail.com"
+            autoComplete="email"
+          />
+        </div>
         {mode !== "reset" && (
-          <div className="relative">
-            <TextInput
-              label="PASSWORD"
-              type={showPassword ? "text" : "password"}
-              id="password"
-              value={password}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setPassword(e.target.value)
-              }
-              disabled={isSubmitting}
-              className="input input-bordered w-full text-primary"
-              placeholder="********"
-            />
-            <Button
-              type="button"
-              text=""
-              onClick={() => setShowPassword((prev) => !prev)}
-              disabled={isSubmitting}
-              className="btn-show-password"
-              Icon={showPassword ? EyeOff : Eye}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            />
+          <div className="auth-field">
+            <label htmlFor="password" className="field-label">
+              Password
+            </label>
+            <div className="password-input-wrap">
+              <TextInput
+                type={showPassword ? "text" : "password"}
+                id="password"
+                value={password}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setPassword(e.target.value)
+                }
+                disabled={isSubmitting}
+                className="input"
+                placeholder="********"
+                autoComplete={
+                  mode === "signup" ? "new-password" : "current-password"
+                }
+              />
+              <Button
+                type="button"
+                text=""
+                onClick={() => setShowPassword((prev) => !prev)}
+                disabled={isSubmitting}
+                className="btn-show-password"
+                Icon={showPassword ? EyeOff : Eye}
+                iconSize={18}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              />
+            </div>
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between mt-2 text-xs font-bold">
+      <div className="auth-mode-switch">
         <AuthModeSwitch
           mode={mode}
           onModeChange={handleModeChange}
@@ -165,7 +172,7 @@ export default function AuthModal({ onClose }: AuthModalProps): ReactElement {
         onClick={handleSubmit}
         disabled={isSubmitting}
         aria-busy={isSubmitting}
-        className="button btn-primary w-full font-bold text-lg uppercase p-4"
+        className="btn-primary auth-submit"
         text={SUBMIT_LABELS[mode]}
       />
     </div>

@@ -6,7 +6,7 @@ A pure-appearance visual upgrade (plus larger multi-line text boxes with a share
 |---|---|---|---|
 | 1 | Visual foundation: matte tokens, typography, CSS utility fixes & subtle motion | Done | `src/css/`, `package.json` (fonts), `index.html`, `.memory/knowledge/design-system.md` |
 | 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Done | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
-| 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Pending | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
+| 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Done | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
 | 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | Pending | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
 | 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
 
@@ -127,15 +127,15 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 **Goal:** Deliver a calm, confident first impression and a smooth, modern onboarding experience.
 
-- [ ] **Welcome Screen (`WelcomeScreen.tsx`):**
+- [x] **Welcome Screen (`WelcomeScreen.tsx`):**
   - Remove pulsing glow filter on `.logo-icon` (`drop-shadow` & `pulse` animation); frame the `Activity` waveform inside a modest matte charcoal rounded-square emblem (`--bg-card`, uniform `1px solid var(--border-color)`, `12px` radius).
   - Style `FitGen.AI` in balanced Space Grotesk title case (`FitGen` in `--text-main`, `.AI` in `--primary`) with generous vertical breathing room.
   - Replace the all-caps shouting subtitle styling with calm, readable Inter copy in `--text-muted`.
   - Position a sleek, comfortable-height matte amber `Initialize Account` button cleanly near the bottom with balanced horizontal margin.
-- [ ] **Auth Modal (`AuthModal.tsx`, `AuthModeSwitch.tsx`):**
+- [x] **Auth Modal (`AuthModal.tsx`, `AuthModeSwitch.tsx`):**
   - Apply the new calm recessed `.input` styling and clean label spacing (`Email`, `Password`) with proper alignment for `.btn-show-password`.
   - Refine `AuthModeSwitch` links for crisp readability and tap spacing.
-- [ ] **Onboarding Wizard (`ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `SliderStep.tsx`, `Slider.tsx`):**
+- [x] **Onboarding Wizard (`ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `SliderStep.tsx`, `Slider.tsx`):**
   - Add a clean native `<progress value={step} max={TOTAL_STEPS} className="progress-bar" />` beneath the `Setup` / `STEP X/8` header.
   - Upgrade `.btn-toggle` / `.btn-selected` option rows into crisp matte cards (`--bg-elevated` resting, `--primary-tint` + `1px solid var(--primary)` when selected, zero glow).
   - Upgrade `InputStep.tsx` (**Constraints** & **Priorities**) from single-line `TextInput` to the larger multi-line `TextArea` (`rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}` = `500`) with a quiet `{value.length} / 500` character counter underneath.

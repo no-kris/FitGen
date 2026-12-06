@@ -133,15 +133,23 @@ export default function ProfileSetupForm(): ReactElement {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <Settings size={24} className="text-primary" aria-hidden="true" />
-          <h1 className="text-2xl font-bold">Setup</h1>
+    <div className="onboarding-screen">
+      <div className="onboarding-header">
+        <div className="onboarding-header-row">
+          <div className="flex items-center gap-2">
+            <Settings size={20} className="text-primary" aria-hidden="true" />
+            <h1 className="onboarding-title">Setup</h1>
+          </div>
+          <p className="badge badge-amber onboarding-step-counter">
+            STEP {step}/{TOTAL_STEPS}
+          </p>
         </div>
-        <p className="text-lg text-primary uppercase">
-          STEP {step}/{TOTAL_STEPS}
-        </p>
+        <progress
+          value={step}
+          max={TOTAL_STEPS}
+          aria-label={`Onboarding progress: step ${step} of ${TOTAL_STEPS}`}
+          className="progress-bar"
+        />
       </div>
       <SyncStatusBanner
         isSyncPending={isSyncPending}
@@ -150,26 +158,24 @@ export default function ProfileSetupForm(): ReactElement {
         onRetrySync={retrySync}
       />
       {errorEntries.length > 0 && (
-        <div role="alert" className="alert-error flex flex-col gap-2">
+        <div role="alert" className="alert-error flex flex-col gap-1">
           {errorEntries.map(([key, value]) => (
-            <p key={key} className="text-error text-lg font-bold">
+            <p key={key} className="onboarding-error-text">
               {value}
             </p>
           ))}
         </div>
       )}
-      <div className="card">
-        <h3 className="text-primary mb-4 text-xl font-bold border-b border-color pb-2 uppercase">
-          {activeStep.title}
-        </h3>
+      <div className="card onboarding-card">
+        <h3 className="onboarding-step-title">{activeStep.title}</h3>
         {renderActiveStep(activeStep, formData, setFormData)}
       </div>
-      <div className="flex gap-4 mt-4">
+      <div className="onboarding-actions">
         <Button
           type="button"
           onClick={handleBack}
           disabled={step === 1 || isGenerating}
-          className="button btn-secondary text-xl font-bold w-full p-4"
+          className="btn-secondary onboarding-nav-btn"
           text="Back"
         />
         <Button
@@ -180,7 +186,7 @@ export default function ProfileSetupForm(): ReactElement {
             (step === TOTAL_STEPS && (isSyncPending || isSyncFailed))
           }
           aria-busy={isGenerating}
-          className="button btn-primary text-xl font-bold w-full p-4"
+          className="btn-primary onboarding-nav-btn"
           text={
             isGenerating ? (
               <span className="flex items-center justify-center gap-2">

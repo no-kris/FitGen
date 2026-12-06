@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Check } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import type { ProfileFormData } from "../../../types";
 
@@ -29,21 +30,25 @@ export default function DisplayStep({
   const fieldValue = formData[item];
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4">
+    <div className="option-list">
       {list.map((option) => {
         const selected = isOptionSelected(fieldValue, option);
         return (
-          <div key={option} className="flex items-center w-full">
-            <Button
-              type="button"
-              onClick={() => handleClick(option)}
-              aria-pressed={selected}
-              className={`button btn-toggle p-4 ${
-                selected ? "btn-selected" : ""
-              }`}
-              text={option.toUpperCase()}
-            />
-          </div>
+          <Button
+            key={option}
+            type="button"
+            onClick={() => handleClick(option)}
+            aria-pressed={selected}
+            className={selected ? "btn-toggle btn-selected" : "btn-toggle"}
+            text={
+              <>
+                <span>{option.toUpperCase()}</span>
+                <span className="btn-toggle-indicator" aria-hidden="true">
+                  {selected && <Check size={14} />}
+                </span>
+              </>
+            }
+          />
         );
       })}
     </div>

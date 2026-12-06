@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
-import TextInput from "../../../components/ui/TextInput";
+import TextArea from "../../../components/ui/TextArea";
 import Button from "../../../components/ui/Button";
+import { MAX_TEXT_INPUT_LENGTH } from "../../../shared/inputLimits";
 import type { InputValueChangeEvent } from "./Slider";
 
 export interface InputStepProps {
@@ -17,23 +18,24 @@ export default function InputStep({
   placeholder,
 }: InputStepProps): ReactElement {
   return (
-    <>
-      <TextInput
-        id={label}
+    <div className="input-step">
+      <TextArea
         label={label}
         value={value}
         onChange={handleChange}
         placeholder={placeholder}
-        className="mb-4 w-full input"
+        rows={4}
+        maxLength={MAX_TEXT_INPUT_LENGTH}
+        showCounter
       />
       <Button
         type="button"
         onClick={() => {
           handleChange({ target: { value: "None" } });
         }}
-        className="text-xl font-bold w-full p-4 text-primary"
+        className="btn-secondary input-step-skip"
         text={`No ${label}`}
       />
-    </>
+    </div>
   );
 }

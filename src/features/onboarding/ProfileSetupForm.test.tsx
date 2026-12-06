@@ -11,6 +11,7 @@ import {
 import type { User } from "firebase/auth";
 import { AuthContext, type AuthContextValue } from "../../context/AuthContext";
 import { DataContext, type DataContextValue } from "../../context/DataContext";
+import { MAX_TEXT_INPUT_LENGTH } from "../../shared/inputLimits";
 import type { WorkoutPlan } from "../../types";
 
 const generateInitialPlanMock = vi.hoisted(() => vi.fn());
@@ -92,6 +93,19 @@ function advanceSteps(count: number) {
   }
 }
 
+function expectTextAreaWithCounter(label: string, expectedLength: number) {
+  const field = screen.getByLabelText<HTMLTextAreaElement>(label);
+  expect(field.tagName).toBe("TEXTAREA");
+  expect(field.rows).toBe(4);
+  expect(field.maxLength).toBe(MAX_TEXT_INPUT_LENGTH);
+  const counterId = field.getAttribute("aria-describedby");
+  expect(counterId).toBeTruthy();
+  expect(document.getElementById(counterId ?? "")?.textContent).toBe(
+    `${expectedLength} / ${MAX_TEXT_INPUT_LENGTH}`
+  );
+  return field;
+}
+
 describe("ProfileSetupForm", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -111,6 +125,28 @@ describe("ProfileSetupForm", () => {
     expect(backBtn.getAttribute("type")).toBe("button");
     expect(backBtn.disabled).toBe(true);
     expect(nextBtn.getAttribute("type")).toBe("button");
+  });
+
+  it("renders native progress bar reflecting current step and max=8 across navigation", () => {
+    renderSetupForm();
+
+    const getProgress = () =>
+      screen.getByRole<HTMLProgressElement>("progressbar");
+
+    expect(getProgress().tagName).toBe("PROGRESS");
+    expect(getProgress().value).toBe(1);
+    expect(getProgress().max).toBe(8);
+
+    advanceSteps(2);
+    expect(getProgress().value).toBe(3);
+    expect(getProgress().max).toBe(8);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(getProgress().value).toBe(2);
+
+    advanceSteps(6);
+    expect(getProgress().value).toBe(8);
+    expect(getProgress().max).toBe(8);
   });
 
   it("validates Step 3 selectedDays, renders role=alert, and clears on fix or Back", () => {
@@ -144,13 +180,24 @@ describe("ProfileSetupForm", () => {
     expect(screen.getByText("STEP 4/8")).toBeTruthy();
   });
 
-  it('defaults Steps 7 & 8 to empty strings, supports "No <label>" shortcuts, and submits strings', async () => {
+  it('defaults Steps 7 & 8 to empty textareas with maxLength/counter, supports "No <label>" shortcuts, and submits strings', async () => {
     const { dataValue } = renderSetupForm();
 
     advanceSteps(6);
-    expect(screen.getByLabelText<HTMLInputElement>("Constraints").value).toBe("");
+    const constraints = expectTextAreaWithCounter("Constraints", 0);
+    expect(constraints.value).toBe("");
+    fireEvent.change(constraints, { target: { value: "Bad knee" } });
+    expectTextAreaWithCounter("Constraints", 8);
+    fireEvent.change(constraints, { target: { value: "" } });
+    expectTextAreaWithCounter("Constraints", 0);
+
     advanceSteps(1);
-    expect(screen.getByLabelText<HTMLInputElement>("Priorities").value).toBe("");
+    const priorities = expectTextAreaWithCounter("Priorities", 0);
+    expect(priorities.value).toBe("");
+    fireEvent.change(priorities, { target: { value: "Upper back" } });
+    expectTextAreaWithCounter("Priorities", 10);
+    fireEvent.change(priorities, { target: { value: "" } });
+    expectTextAreaWithCounter("Priorities", 0);
 
     fireEvent.click(screen.getByRole("button", { name: "INITIATE PLAN" }));
     await waitFor(() => expect(dataValue.handleSavePlan).toHaveBeenCalledTimes(1));
@@ -165,8 +212,10 @@ describe("ProfileSetupForm", () => {
     const { dataValue: secondData } = renderSetupForm();
     advanceSteps(6);
     fireEvent.click(screen.getByRole("button", { name: "No Constraints" }));
+    expectTextAreaWithCounter("Constraints", 4);
     advanceSteps(1);
     fireEvent.click(screen.getByRole("button", { name: "No Priorities" }));
+    expectTextAreaWithCounter("Priorities", 4);
     fireEvent.click(screen.getByRole("button", { name: "INITIATE PLAN" }));
 
     await waitFor(() => expect(secondData.handleSavePlan).toHaveBeenCalledTimes(1));

@@ -24,12 +24,12 @@ export default function SliderStep({
   const sliderId = useId();
 
   return (
-    <>
-      <div className="flex justify-between">
-        <label htmlFor={sliderId} className="text-lg font-bold text-muted">
+    <div className="slider-step">
+      <div className="slider-step-header">
+        <label htmlFor={sliderId} className="field-label">
           {label}
         </label>
-        <span className="text-lg font-bold text-primary">
+        <span className="slider-value">
           {value} {options.unit}
         </span>
       </div>
@@ -41,6 +41,10 @@ export default function SliderStep({
         value={value}
         handleChange={handleChange}
       />
-    </>
+      <div className="slider-bounds" aria-hidden="true">
+        <span>{options.min}</span>
+        <span>{options.max}</span>
+      </div>
+    </div>
   );
 }
