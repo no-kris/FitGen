@@ -143,13 +143,52 @@ describe("PlanDashboard", () => {
   afterEach(() => cleanup());
 
   it.each<[string, WorkoutLogEntry[], number, boolean]>([
+    ["empty workout history keeps next-week check-in disabled", [], 0, true],
     ["flat full history enables next-week check-in", [makeWorkout("Monday", 1), makeWorkout("Wednesday", 2)], 2, false],
     ["flat partial history keeps next-week check-in disabled", [makeWorkout("Monday", 1)], 1, true],
     ["legacy nested workout.* history enables next-week check-in", [makeWorkout("Monday", 1, { legacy: true }), makeWorkout("Wednesday", 2, { legacy: true })], 2, false],
   ])("%s", (_label, workouts, expectedDone, expectedDisabled) => {
     renderDashboard({ workouts });
-    expect(screen.getAllByText("[DONE]")).toHaveLength(expectedDone);
+    expect(screen.queryAllByText("Done")).toHaveLength(expectedDone);
+    expect(screen.getByText(`${expectedDone} OF 2 DONE`)).not.toBeNull();
+    const progress = screen.getByRole<HTMLProgressElement>("progressbar");
+    expect(progress.tagName).toBe("PROGRESS");
+    expect(progress.value).toBe(expectedDone);
+    expect(progress.max).toBe(2);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: /check-in & generate week 2/i }).disabled).toBe(expectedDisabled);
+  });
+
+  it("updates hero completion counter and native progress bar across week switches and empty schedules", () => {
+    const twoWeekPlan = makePlan(2, 4);
+    const { rerenderDashboard } = renderDashboard({
+      plan: twoWeekPlan,
+      workouts: [
+        makeWorkout("Monday", 1, { weekNumber: 1 }),
+        makeWorkout("Wednesday", 2, { weekNumber: 1 }),
+        makeWorkout("Monday", 1, { weekNumber: 2 }),
+      ],
+    });
+
+    expect(screen.getByText("1 OF 2 DONE")).not.toBeNull();
+    let progress = screen.getByRole<HTMLProgressElement>("progressbar");
+    expect(progress.value).toBe(1);
+    expect(progress.max).toBe(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Week 1" }));
+    expect(screen.getByText("2 OF 2 DONE")).not.toBeNull();
+    progress = screen.getByRole<HTMLProgressElement>("progressbar");
+    expect(progress.value).toBe(2);
+    expect(progress.max).toBe(2);
+
+    rerenderDashboard({
+      plan: { ...makePlan(1, 4), weeks: [{ weekNumber: 1, schedule: [] }] },
+      workouts: [],
+    });
+    expect(screen.getByText("0 OF 0 DONE")).not.toBeNull();
+    progress = screen.getByRole<HTMLProgressElement>("progressbar");
+    expect(progress.tagName).toBe("PROGRESS");
+    expect(progress.value).toBe(0);
+    expect(progress.max).toBe(1);
   });
 
   it("renders PROGRAM COMPLETE on the final week and hides check-in CTA on earlier weeks", () => {
@@ -222,7 +261,7 @@ describe("PlanDashboard", () => {
     it("selects latest week on mount and keeps manual earlier selection across rehydration", () => {
       const initialPlan = makePlan(3, 4);
       const { rerenderDashboard } = renderDashboard({ plan: initialPlan });
-      expect(screen.getByText("WK 3/4")).not.toBeNull();
+      expect(screen.getByText("WK 3 / 4")).not.toBeNull();
       expectWeekPressed("Week 3", ["Week 1", "Week 2"]);
 
       fireEvent.click(screen.getByRole("button", { name: "View Monday workout details" }));
@@ -230,11 +269,11 @@ describe("PlanDashboard", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Week 1" }));
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(screen.getByText("WK 1/4")).not.toBeNull();
+      expect(screen.getByText("WK 1 / 4")).not.toBeNull();
       expectWeekPressed("Week 1", ["Week 2", "Week 3"]);
 
       rerenderDashboard({ plan: { ...initialPlan, weeks: initialPlan.weeks.map((w) => ({ ...w })) } });
-      expect(screen.getByText("WK 1/4")).not.toBeNull();
+      expect(screen.getByText("WK 1 / 4")).not.toBeNull();
       expectWeekPressed("Week 1", ["Week 2", "Week 3"]);
     });
 
@@ -245,21 +284,21 @@ describe("PlanDashboard", () => {
 
       rerenderDashboard({ plan: makePlan(3, 4) });
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(screen.getByText("WK 3/4")).not.toBeNull();
+      expect(screen.getByText("WK 3 / 4")).not.toBeNull();
       expectWeekPressed("Week 3", ["Week 1", "Week 2"]);
 
       cleanup();
       const fromNull = renderDashboard({ plan: null });
       expect(screen.getByText("NO DATA FOUND")).not.toBeNull();
       fromNull.rerenderDashboard({ plan: makePlan(2, 4) });
-      expect(screen.getByText("WK 2/4")).not.toBeNull();
+      expect(screen.getByText("WK 2 / 4")).not.toBeNull();
       expectWeekPressed("Week 2", ["Week 1"]);
     });
 
     it("clamps week selection on out-of-bounds shrink and stays put on in-bounds shrink", () => {
       const { rerenderDashboard } = renderDashboard({ plan: makePlan(3, 4) });
       rerenderDashboard({ plan: makePlan(1, 4) });
-      expect(screen.getByText("WK 1/4")).not.toBeNull();
+      expect(screen.getByText("WK 1 / 4")).not.toBeNull();
       expectWeekPressed("Week 1", []);
       expect(screen.getByRole("button", { name: /check-in & generate week 2/i })).not.toBeNull();
 
@@ -267,7 +306,7 @@ describe("PlanDashboard", () => {
       const inBounds = renderDashboard({ plan: makePlan(3, 4) });
       fireEvent.click(screen.getByRole("button", { name: "Week 1" }));
       inBounds.rerenderDashboard({ plan: makePlan(2, 4) });
-      expect(screen.getByText("WK 1/4")).not.toBeNull();
+      expect(screen.getByText("WK 1 / 4")).not.toBeNull();
       expectWeekPressed("Week 1", ["Week 2"]);
     });
 
@@ -287,7 +326,7 @@ describe("PlanDashboard", () => {
       expect(screen.getByText("NO DATA FOUND")).not.toBeNull();
 
       rerenderDashboard({ plan: makePlan(2, 4) });
-      expect(screen.getByText("WK 2/4")).not.toBeNull();
+      expect(screen.getByText("WK 2 / 4")).not.toBeNull();
       expect(screen.queryByRole("dialog")).toBeNull();
       expectWeekPressed("Week 2", ["Week 1"]);
     });
@@ -315,7 +354,7 @@ describe("PlanDashboard", () => {
       expect(frozenPlan.weeks[0].schedule[0].exercises[0].name).toBe("Bench Press");
       expect(latestPlan).not.toBe(frozenPlan);
       expect(latestPlan.weeks[0].schedule[0].exercises[0].name).toBe("Dumbbell Press");
-      expect(screen.getByText("WK 1/4")).not.toBeNull();
+      expect(screen.getByText("WK 1 / 4")).not.toBeNull();
       expectWeekPressed("Week 1", ["Week 2"]);
 
       const openDialog = screen.getByRole("dialog");
@@ -343,7 +382,7 @@ describe("PlanDashboard", () => {
       expect(updatePlanMock).toHaveBeenCalledTimes(2);
       expect(within(dialog).queryByRole("alert")).toBeNull();
       expect(within(dialog).getByRole("heading", { name: "Dumbbell Press" })).not.toBeNull();
-      expect(screen.getByText("WK 1/4")).not.toBeNull();
+      expect(screen.getByText("WK 1 / 4")).not.toBeNull();
     });
   });
 

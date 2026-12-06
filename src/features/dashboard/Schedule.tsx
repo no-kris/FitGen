@@ -21,33 +21,31 @@ export default function Schedule({
       {currentWeek.schedule.map((day, index) => {
         const done = onCompleted(day);
         return (
-          <div key={index} className={`card ${done ? "opacity-50" : ""}`}>
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold letter-spacing-2">
-                    {day.dayName}
-                  </h3>
+          <article
+            key={`${day.dayName}-${index}`}
+            className={
+              done ? "card schedule-card schedule-card-done" : "card schedule-card"
+            }
+          >
+            <div className="schedule-card-header">
+              <div className="schedule-card-heading">
+                <div className="schedule-card-title-row">
+                  <h3 className="schedule-day-name">{day.dayName}</h3>
                   {done && (
-                    <span className="text-success text-lg font-bold uppercase">
-                      [DONE]
-                    </span>
+                    <span className="badge badge-success">Done</span>
                   )}
                 </div>
-                <span className="text-lg text-muted uppercase">
-                  {day.focus}
-                </span>
+                <span className="schedule-day-focus">{day.focus}</span>
               </div>
-              <div className="flex gap-4">
-                {!done && (
+              <div className="schedule-card-actions">
+                {!done ? (
                   <>
                     <Button
                       type="button"
                       onClick={() => setDetails(index)}
                       Icon={Settings}
-                      iconSize={20}
-                      className="px-2 py-1 btn-muted"
-                      text=""
+                      iconSize={18}
+                      className="btn-icon"
                       aria-label={`View ${day.dayName} workout details`}
                     />
                     <Button
@@ -59,41 +57,36 @@ export default function Schedule({
                         })
                       }
                       Icon={Play}
-                      iconSize={20}
-                      className="px-2 py-1 btn-primary"
-                      text=""
+                      iconSize={18}
+                      className="btn-icon btn-primary"
                       aria-label={`Start ${day.dayName} workout`}
                     />
                   </>
-                )}
-                {done && (
+                ) : (
                   <CheckCircle2
-                    className="text-success"
-                    size={24}
+                    className="schedule-done-icon"
+                    size={22}
                     aria-hidden="true"
                   />
                 )}
               </div>
             </div>
-            <div>
+            <ul className="schedule-exercise-list">
               {day.exercises.map((exercise, exerciseIndex) => (
-                <div
-                  key={exerciseIndex}
-                  className="flex items-start justify-between gap-2 mb-2"
-                >
-                  <div className="flex gap-2 text-lg flex-1">
-                    <span className="text-primary text-lg">
-                      E{exerciseIndex + 1}
-                    </span>
-                    <span>{exercise.name}</span>
-                  </div>
-                  <span className="text-base letter-spacing-2 text-muted text-right flex-1">
-                    {exercise.sets}x{exercise.reps}
+                <li key={exerciseIndex} className="schedule-exercise-row">
+                  <span className="schedule-exercise-index">
+                    E{exerciseIndex + 1}
                   </span>
-                </div>
+                  <span className="schedule-exercise-name">
+                    {exercise.name}
+                  </span>
+                  <span className="schedule-exercise-prescription">
+                    {exercise.sets}×{exercise.reps}
+                  </span>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </article>
         );
       })}
     </>

@@ -32,7 +32,7 @@ describe("Schedule", () => {
     cleanup();
   });
 
-  it("renders day cards with focus, exercise indices, sets x reps, and accessible action buttons", () => {
+  it("renders day cards with focus, exercise indices, sets × reps, and accessible action buttons", () => {
     const setDetails = vi.fn();
     const onStartWorkout = vi.fn();
 
@@ -49,16 +49,16 @@ describe("Schedule", () => {
     expect(screen.getByText("Upper Push")).toBeTruthy();
     expect(screen.getAllByText("E1")).toHaveLength(2);
     expect(screen.getByText("Bench Press")).toBeTruthy();
-    expect(screen.getByText("4x6-8")).toBeTruthy();
+    expect(screen.getByText("4×6-8")).toBeTruthy();
     expect(screen.getByText("E2")).toBeTruthy();
     expect(screen.getByText("Overhead Press")).toBeTruthy();
-    expect(screen.getByText("3x8-10")).toBeTruthy();
+    expect(screen.getByText("3×8-10")).toBeTruthy();
 
     expect(screen.getByRole("heading", { name: "Wednesday" })).toBeTruthy();
     expect(screen.getByText("Lower Body")).toBeTruthy();
     expect(screen.getByText("Back Squat")).toBeTruthy();
-    expect(screen.getByText("4x5")).toBeTruthy();
-    expect(screen.queryByText("[DONE]")).toBeNull();
+    expect(screen.getByText("4×5")).toBeTruthy();
+    expect(screen.queryByText("Done")).toBeNull();
 
     const mondayDetailsBtn = screen.getByRole("button", {
       name: "View Monday workout details",
@@ -85,7 +85,7 @@ describe("Schedule", () => {
     });
   });
 
-  it("shows [DONE] and hides Settings/Start buttons for completed days while keeping pending days actionable", () => {
+  it("shows Done and hides Settings/Start buttons for completed days while keeping pending days actionable", () => {
     const setDetails = vi.fn();
     const onStartWorkout = vi.fn();
     const isCompleted = (day: PlanDay) => day.dayName === "Monday";
@@ -99,7 +99,7 @@ describe("Schedule", () => {
       />
     );
 
-    expect(screen.getAllByText("[DONE]")).toHaveLength(1);
+    expect(screen.getAllByText("Done")).toHaveLength(1);
     expect(
       screen.queryByRole("button", { name: "View Monday workout details" })
     ).toBeNull();

@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Button from "../../components/ui/Button";
 
 export interface ExerciseAlternativeListProps {
@@ -34,9 +34,9 @@ export default function ExerciseAlternativeList({
                 type="button"
                 text={
                   isPending ? (
-                    <span className="flex items-center justify-center gap-2">
+                    <span className="alternative-option-pending">
                       <Loader2
-                        className="animate-spin"
+                        className="animate-spin shrink-0"
                         size={16}
                         aria-hidden="true"
                       />
@@ -46,11 +46,9 @@ export default function ExerciseAlternativeList({
                     alt
                   )
                 }
-                Icon={isPending ? null : RotateCcw}
-                iconSize={16}
                 disabled={isDisabled}
                 aria-busy={isPending}
-                className="button btn-primary text-lg letter-spacing-2 font-bold w-full flex items-center gap-2 p-2"
+                className="btn-primary alternative-option-btn"
                 onClick={() => {
                   if (isDisabled) return;
                   onSelect(alt);

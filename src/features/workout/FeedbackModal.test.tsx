@@ -7,6 +7,7 @@ import {
   within,
   cleanup,
 } from "@testing-library/react";
+import { MAX_TEXT_INPUT_LENGTH } from "../../shared/inputLimits";
 import FeedbackModal from "./FeedbackModal";
 
 describe("FeedbackModal", () => {
@@ -45,11 +46,23 @@ describe("FeedbackModal", () => {
       within(dialog).getByText(/WEEK 3 STATUS REPORT/i)
     ).not.toBeNull();
 
-    const input = within(dialog).getByLabelText<HTMLInputElement>("Feedback");
-    fireEvent.change(input, {
+    const textarea = within(dialog).getByLabelText<HTMLTextAreaElement>("Feedback");
+    expect(textarea.tagName).toBe("TEXTAREA");
+    expect(textarea.rows).toBe(4);
+    expect(textarea.maxLength).toBe(MAX_TEXT_INPUT_LENGTH);
+    expect(textarea.disabled).toBe(false);
+
+    const initialCounter = within(dialog).getByText(`0 / ${MAX_TEXT_INPUT_LENGTH}`);
+    expect(initialCounter.id.length).toBeGreaterThan(0);
+    expect(textarea.getAttribute("aria-describedby")).toBe(initialCounter.id);
+
+    fireEvent.change(textarea, {
       target: { value: "Left shoulder felt tight" },
     });
-    expect(input.value).toBe("Left shoulder felt tight");
+    expect(textarea.value).toBe("Left shoulder felt tight");
+    expect(
+      within(dialog).getByText(`24 / ${MAX_TEXT_INPUT_LENGTH}`)
+    ).not.toBeNull();
 
     const submitBtn = within(dialog).getByRole<HTMLButtonElement>("button", {
       name: "CHECK-IN",
@@ -75,6 +88,9 @@ describe("FeedbackModal", () => {
         onCheckin={onCheckin}
       />
     );
+
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>("Feedback");
+    expect(textarea.disabled).toBe(true);
 
     const submitBtn = screen.getByRole<HTMLButtonElement>("button", {
       name: "Submitting check-in",

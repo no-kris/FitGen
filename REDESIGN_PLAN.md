@@ -7,7 +7,7 @@ A pure-appearance visual upgrade (plus larger multi-line text boxes with a share
 | 1 | Visual foundation: matte tokens, typography, CSS utility fixes & subtle motion | Done | `src/css/`, `package.json` (fonts), `index.html`, `.memory/knowledge/design-system.md` |
 | 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Done | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
 | 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Done | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
-| 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | Pending | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
+| 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | In Progress (4A done) | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
 | 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
 
 ---
@@ -149,18 +149,18 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 **Goal:** Transform the three highest-usage screens into clean, high-craft gym-floor views matching the approved mockups.
 
-- [ ] **Program Hero Header (`PlanDashboardContent.tsx`):**
+- [x] **Program Hero Header (`PlanDashboardContent.tsx`):**
   - Wrap the program title, quiet amber-tinted `WK X / Y` badge, derived completion counter (`2 OF 4 DONE`), description, and native `<progress>` bar into a single matte `.card` with uniform `1px` border.
-- [ ] **Week Selector (`WeekSelector.tsx`):**
+- [x] **Week Selector (`WeekSelector.tsx`):**
   - Style weeks as sleek horizontal pill/rounded tabs (`--radius-pill` or `--radius-sm`): inactive in `--bg-elevated` with `--text-muted`, active in solid matte `--primary` with `--text-dark`.
-- [ ] **Coach Logs Card (`PlanDashboardContent.tsx`):**
+- [x] **Coach Logs Card (`PlanDashboardContent.tsx`):**
   - Uniform `1px` matte `.card` (no side accent rail) with crisp amber `Notebook` icon, clean `Coach Logs` heading (`--text-main`), and comfortable readable Inter line-height (`1.5`).
-- [ ] **Schedule Day Cards (`Schedule.tsx`):**
+- [x] **Schedule Day Cards (`Schedule.tsx`):**
   - Keep every card on uniform `1px solid var(--border-color)` matte `--bg-card` (no side rails, no green card wash).
   - **Completed days:** Replace whole-card `opacity-50` with a quiet emerald `Done` pill (`.badge-success`), clean emerald checkmark icon, and subtly muted exercise rows so completed days look finished rather than disabled.
   - **Active days:** Clean `Settings` icon button (`--bg-elevated` with border) + single popping matte amber `Play` icon button (`--primary` with `--text-dark` icon).
   - **Exercise rows:** Align monospace amber `E1`/`E2` prefixes, crisp exercise names, and right-aligned subtle `--bg-elevated` monospace pills (`4×6`, `3×8`).
-- [ ] **Weekly Check-in Modal (`FeedbackModal.tsx`):**
+- [x] **Weekly Check-in Modal (`FeedbackModal.tsx`):**
   - Upgrade the weekly report input from single-line `TextInput` to the larger multi-line `TextArea` (`rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}` = `500`) with a quiet `{feedback.length} / 500` character counter underneath.
 - [ ] **Active Workout Header & Set Rows (`ActiveWorkout.tsx`, `WorkoutCard.tsx`):**
   - Frosted sticky top bar (`--bg-nav`, `backdrop-filter: blur(14px)`, `border-bottom: 1px solid var(--border-color)`, `top: 0`) with framed back button, centered amber tabular elapsed timer, and crisp `Finish` button.

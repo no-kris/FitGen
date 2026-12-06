@@ -69,9 +69,16 @@ export default function PlanDashboardContent({
   const checkDayCompleted = (day: PlanDay): boolean =>
     isDayCompleted(workouts, currentWeek.weekNumber, day);
 
+  const scheduleDays = Array.isArray(currentWeek.schedule)
+    ? currentWeek.schedule
+    : [];
+  const totalDays = scheduleDays.length;
+  const completedDaysCount = scheduleDays.filter(checkDayCompleted).length;
+  const progressMax = totalDays > 0 ? totalDays : 1;
+
   const isLastAvailableWeek = activeWeekIndex === weeksLength - 1;
   const isProgramCompleted = currentWeek.weekNumber >= plan.totalWeeks;
-  const allWorkoutsCompleted = currentWeek.schedule.every(checkDayCompleted);
+  const allWorkoutsCompleted = scheduleDays.every(checkDayCompleted);
 
   const handleSelectWeek = (index: number): void =>
     setSelection({ weekIndex: index, dayIndex: null, forWeeksLength: weeksLength });
@@ -114,23 +121,37 @@ export default function PlanDashboardContent({
   };
 
   return (
-    <div className="view-container p-2">
-      <div className="flex flex-col gap-3 justify-between border-b pb-2">
-        <h1 className="text-3xl font-bold">{plan.programName}</h1>
-        <span className="text-primary text-lg">
-          WK {currentWeek.weekNumber}/{plan.totalWeeks}
-        </span>
-        <div className="flex gap-2 mt-2 text-lg text-muted letter-spacing-2 line-height-1">
-          <span>{plan.description}</span>
+    <div className="view-container dashboard-screen">
+      <section className="card plan-hero" aria-label="Program overview">
+        <div className="plan-hero-header">
+          <h1 className="plan-hero-title">{plan.programName}</h1>
+          <span className="badge badge-amber">
+            WK {currentWeek.weekNumber} / {plan.totalWeeks}
+          </span>
         </div>
-      </div>
+        {plan.description && (
+          <p className="plan-hero-description">{plan.description}</p>
+        )}
+        <div className="plan-hero-progress">
+          <div className="plan-hero-progress-row">
+            <span className="plan-hero-progress-label">
+              {completedDaysCount} OF {totalDays} DONE
+            </span>
+          </div>
+          <progress
+            value={completedDaysCount}
+            max={progressMax}
+            aria-label={`Week ${currentWeek.weekNumber} progress: ${completedDaysCount} of ${totalDays} workouts completed`}
+            className="progress-bar"
+          />
+        </div>
+      </section>
 
       <SyncStatusBanner
         isSyncPending={isSyncPending}
         isSyncFailed={isSyncFailed}
         error={dataError}
         onRetrySync={retrySync}
-        className="mt-4"
       />
 
       <WeekSelector
@@ -140,18 +161,16 @@ export default function PlanDashboardContent({
       />
 
       {currentWeek.coachNotes && (
-        <div className="card flex flex-col gap-3 mt-4">
-          <div className="flex gap-4 border-b pb-2 items-center">
-            <Notebook className="text-primary" size={24} />
-            <h2 className="text-2xl font-bold text-primary">Coach Logs</h2>
+        <section className="card coach-logs-card">
+          <div className="coach-logs-header">
+            <Notebook className="text-primary shrink-0" size={20} aria-hidden="true" />
+            <h2 className="coach-logs-title">Coach Logs</h2>
           </div>
-          <p className="mt-2 text-lg text-muted letter-spacing-2 line-height-1">
-            {currentWeek.coachNotes}
-          </p>
-        </div>
+          <p className="coach-logs-body">{currentWeek.coachNotes}</p>
+        </section>
       )}
 
-      <div className="flex flex-col gap-3 mt-4">
+      <div className="schedule-list">
         <Schedule
           currentWeek={currentWeek}
           setDetails={handleSelectDay}
@@ -161,12 +180,10 @@ export default function PlanDashboardContent({
       </div>
 
       {isProgramCompleted ? (
-        <div className="card flex flex-col text-center border-primary mt-4">
-          <div>
-            <CheckCircle2 size={40} className="text-success mx-auto mb-2" />
-            <h3 className="text-success text-xl font-bold">PROGRAM COMPLETE</h3>
-          </div>
-          <p className="text-muted text-base mt-2">
+        <div className="card dashboard-complete-card">
+          <CheckCircle2 size={36} className="text-success" aria-hidden="true" />
+          <h3 className="dashboard-complete-title">PROGRAM COMPLETE</h3>
+          <p className="dashboard-complete-subtitle">
             SYSTEM STANDBY. RESET TO BEGIN NEW CYCLE.
           </p>
         </div>
@@ -174,15 +191,17 @@ export default function PlanDashboardContent({
         isLastAvailableWeek && (
           <>
             {checkinError && (
-              <div className="text-center text-error">{checkinError}</div>
+              <div role="alert" className="alert-error">
+                {checkinError}
+              </div>
             )}
             <Button
               type="button"
-              text={`CHECK-IN & GENERATE WEEK ${currentWeek.weekNumber + 1}`}
+              text={`Check-in & Generate Week ${currentWeek.weekNumber + 1}`}
               Icon={PlusCircle}
-              iconSize={20}
+              iconSize={18}
               onClick={() => setShowCheckin(true)}
-              className="flex items-center justify-center gap-4 button btn-primary w-full font-bold text-lg uppercase p-4 letter-spacing-2 mt-4"
+              className="btn-primary dashboard-checkin-cta"
               disabled={!allWorkoutsCompleted}
             />
           </>

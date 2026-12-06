@@ -143,32 +143,30 @@ export default function ActiveWorkout(): ReactElement | null {
 
   return (
     <>
-      <div className="flex flex-col h-full">
-        <div className="p-4 border-b flex items-center justify-between sticky">
+      <div className="active-workout-screen">
+        <header className="active-workout-header">
           <Button
+            type="button"
             onClick={() => setConfirmModal("exit")}
             Icon={ArrowLeft}
-            iconSize={24}
+            iconSize={20}
             text=""
-            className="text-muted"
+            className="btn-icon active-workout-back-btn"
             disabled={isSaving}
             aria-label="Exit workout"
           />
-          <div className="text-center flex flex-col gap-2">
-            <span className="text-xl font-bold text-primary">
-              {formatTimer(elapsed)}
-            </span>
-          </div>
+          <span className="active-workout-timer">{formatTimer(elapsed)}</span>
           <Button
+            type="button"
             text="FINISH"
             onClick={() => setConfirmModal("finish")}
-            className="text-lg bg-primary text-dark p-2 letter-spacing-2"
+            className="btn-primary active-workout-finish-btn"
             disabled={isSaving}
             aria-busy={isSaving}
           />
-        </div>
+        </header>
 
-        <div className="p-4 flex flex-col gap-4">
+        <div className="active-workout-body">
           {session.saveError && !confirmModal && (
             <div
               role="alert"

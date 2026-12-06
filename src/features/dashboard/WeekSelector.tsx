@@ -14,24 +14,18 @@ export default function WeekSelector({
   onSelectWeek,
 }: WeekSelectorProps): ReactElement {
   return (
-    <div className="flex gap-4 mt-4 overflow-x-auto">
+    <div className="week-selector" role="group" aria-label="Program weeks">
       {weeks.map((week, index) => {
         const isActive = activeWeekIndex === index;
         return (
-          <div
+          <Button
             key={`${week.weekNumber}-${index}`}
-            className={`p-2 shrink-0 ${isActive ? "bg-primary" : "bg-muted"}`}
-          >
-            <Button
-              type="button"
-              onClick={() => onSelectWeek(index)}
-              aria-pressed={isActive}
-              className={`letter-spacing-2 font-semibold ${
-                isActive ? "text-dark" : "text-primary"
-              }`}
-              text={`Week ${week.weekNumber}`}
-            />
-          </div>
+            type="button"
+            onClick={() => onSelectWeek(index)}
+            aria-pressed={isActive}
+            className={isActive ? "week-tab week-tab-active" : "week-tab"}
+            text={`Week ${week.weekNumber}`}
+          />
         );
       })}
     </div>
