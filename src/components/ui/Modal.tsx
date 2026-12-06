@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
-import { Terminal, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ModalBaseProps } from "../../types";
 
 export interface ModalProps extends ModalBaseProps {
@@ -48,15 +48,12 @@ export default function Modal({
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="flex items-center gap-2 text-xl text-primary font-bold uppercase">
-            <Terminal size={20} aria-hidden="true" />
-            {title}
-          </h3>
+        <div className="modal-header">
+          <h3 className="modal-title">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted"
+            className="modal-close"
             aria-label="Close modal"
           >
             <X size={20} aria-hidden="true" />

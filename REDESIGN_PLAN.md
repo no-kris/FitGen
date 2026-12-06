@@ -4,8 +4,8 @@ A pure-appearance visual upgrade (plus larger multi-line text boxes with a share
 
 | Phase | Goal | Status | Primary Scope |
 |---|---|---|---|
-| 1 | Visual foundation: matte tokens, typography, CSS utility fixes & subtle motion | Pending | `src/css/`, `package.json` (fonts), `index.html`, `.memory/knowledge/design-system.md` |
-| 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Pending | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
+| 1 | Visual foundation: matte tokens, typography, CSS utility fixes & subtle motion | Done | `src/css/`, `package.json` (fonts), `index.html`, `.memory/knowledge/design-system.md` |
+| 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Done | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
 | 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Pending | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
 | 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | Pending | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
 | 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
@@ -71,22 +71,22 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 **Goal:** Establish the matte obsidian palette, bundled offline typography, crisp geometry, and clean utility classes before touching individual screens.
 
-- [ ] Bundle local fonts for offline Capacitor iOS support (install `@fontsource/space-grotesk`, `@fontsource/inter`, and `@fontsource/jetbrains-mono` — importing only needed weights `400/500/600/700` in `src/main.tsx` — or host `.woff2` files in `public/fonts/`).
-- [ ] Update `:root` tokens in `src/css/utils.css` with the Locked Design Tokens above (`--bg-app`, `--bg-card`, `--bg-elevated`, `--bg-input`, `--bg-nav`, `--border-color`, `--primary-tint`, `--success-tint`, `--danger-tint`, `--radius: 10px`, `--radius-sm: 8px`, `--radius-pill: 999px`, and font families).
-- [ ] Add typography utility classes in `src/css/utils.css`:
+- [x] Bundle local fonts for offline Capacitor iOS support (install `@fontsource/space-grotesk`, `@fontsource/inter`, and `@fontsource/jetbrains-mono` — importing only needed weights `400/500/600/700` in `src/main.tsx` — or host `.woff2` files in `public/fonts/`).
+- [x] Update `:root` tokens in `src/css/utils.css` with the Locked Design Tokens above (`--bg-app`, `--bg-card`, `--bg-elevated`, `--bg-input`, `--bg-nav`, `--border-color`, `--primary-tint`, `--success-tint`, `--danger-tint`, `--radius: 10px`, `--radius-sm: 8px`, `--radius-pill: 999px`, and font families).
+- [x] Add typography utility classes in `src/css/utils.css`:
   - `.font-display` (`font-family: var(--font-display)`)
   - `.font-mono` (`font-family: var(--font-mono); font-variant-numeric: tabular-nums;`)
   - `.tabular-nums` (`font-variant-numeric: tabular-nums;`)
-- [ ] Fix existing utility quirks in `src/css/utils.css`:
+- [x] Fix existing utility quirks in `src/css/utils.css`:
   - Add missing `padding-bottom` to `.py-1` (`0.4rem`) and `.py-2` (`0.8rem`).
   - Audit and clean up `.text-xs` / `.text-sm` / `.text-base` / `.text-lg` / `.text-xl` / `.text-2xl` / `.text-3xl` / `.text-4xl` so sizes are legible under `html { font-size: 62.5% }` without breaking existing layouts.
   - Ensure `.sticky` sets `top: 0; z-index: 20;`.
-- [ ] Add calm, non-glow motion keyframes in `src/css/animations.css`:
+- [x] Add calm, non-glow motion keyframes in `src/css/animations.css`:
   - `modalEnter` (subtle opacity + `6px` vertical ease, `0.18s ease-out`)
   - `fadeIn` (clean opacity transition)
   - Wrap all non-essential animations in `@media (prefers-reduced-motion: reduce)` fallbacks.
-- [ ] Update `index.html` `<title>` (`FitGen.AI`) and add `<meta name="theme-color" content="#0a0a0b" />` for iOS/web chrome consistency.
-- [ ] Sync `.memory/knowledge/design-system.md` with the updated token table, typography scale, and zero-glow / uniform-border rules.
+- [x] Update `index.html` `<title>` (`FitGen.AI`) and add `<meta name="theme-color" content="#0a0a0b" />` for iOS/web chrome consistency.
+- [x] Sync `.memory/knowledge/design-system.md` with the updated token table, typography scale, and zero-glow / uniform-border rules.
 
 **Done when:** `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` pass, fonts load offline in the production build, and existing screens render cleanly with the refined matte tokens.
 
@@ -96,25 +96,25 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 **Goal:** Upgrade shared interactive elements so every screen immediately feels crisp, responsive, and native iOS.
 
-- [ ] **Buttons (`src/css/index.css`):**
+- [x] **Buttons (`src/css/index.css`):**
   - `.btn-primary`: solid matte `--primary`, `--text-dark`, `--radius`, crisp hover/active transitions (`background-color`, `transform: scale(0.985)` on `:active`), `min-height: 4.4rem`, zero glow.
   - `.btn-secondary`: matte `--bg-elevated` with uniform `1px solid var(--border-color)`, `--text-main`, subtle hover border lift.
   - `.btn-muted` / `.btn-icon`: clean `8px` (`--radius-sm`) surface for icon actions (`Settings`, `Play`, back button) with proper symmetric padding and `4.4rem` touch target (or `4rem` compact icon buttons inside cards where space requires).
   - `.btn-danger-subtle`: understated `--danger-tint` fill with `--danger-border` and `--danger` text/icon for inline delete actions (like removing a set or danger-zone rows), keeping `.btn-danger` for explicit modal confirmations.
   - Clear `:focus-visible` outline (`2px solid var(--primary); outline-offset: 2px;`) on all interactive controls.
-- [ ] **Inputs & Multi-Line Textareas (`src/css/index.css`, `src/shared/inputLimits.ts`, `src/components/ui/TextArea.tsx`):**
+- [x] **Inputs & Multi-Line Textareas (`src/css/index.css`, `src/shared/inputLimits.ts`, `src/components/ui/TextArea.tsx`):**
   - Remove permanent amber `outline: var(--primary) solid 1px` and amber text color on `.input`.
   - Style `.input` with recessed `--bg-input`, uniform `1px solid var(--border-color)`, crisp `--text-main` text, subtle `--text-muted` placeholder, `--radius-sm`, and a crisp `border-color: var(--primary)` highlight **only on `:focus` / `:focus-visible`**.
   - Add `.textarea` class extending `.input` for multi-line free-form notes (`min-height: 11rem`, `line-height: 1.5`, `padding: 1.2rem 1.4rem`, `resize: vertical`, `width: 100%`) plus `.char-counter` (right-aligned quiet `.font-mono` `1.2rem` in `--text-muted`, switching to `--primary` when `>= 90%` of limit).
   - Export `MAX_TEXT_INPUT_LENGTH = 500` in `src/shared/inputLimits.ts` (and reuse it in `api/_requestFieldValidators.ts` for `exclusions`/`priorities` while keeping `feedback` server ceiling at `1000` for backwards compatibility).
   - Create a lightweight reusable `TextArea` component (or `multiline` support in `TextInput`) supporting `label`, `rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}`, and an optional character counter (`{value.length} / {maxLength}`).
-- [ ] **Badges & Progress Primitives (`src/css/index.css`):**
+- [x] **Badges & Progress Primitives (`src/css/index.css`):**
   - `.badge`, `.badge-amber` (`--primary-tint` + `--primary`), `.badge-success` (`--success-tint` + `--success`), `.badge-muted` (`--bg-elevated` + `--text-muted`) with `--radius-pill` and `.font-mono`.
   - `.progress-bar` styling for native `<progress>` (`height: 4px`, `--border-color` track, `--primary` fill, rounded ends — zero inline styles).
-- [ ] **Bottom Navigation (`src/css/index.css`, `Layout.tsx`, `NavIcon.tsx`):**
+- [x] **Bottom Navigation (`src/css/index.css`, `Layout.tsx`, `NavIcon.tsx`):**
   - Translucent frosted dock (`background-color: var(--bg-nav); backdrop-filter: blur(14px); border-top: 1px solid var(--border-color);`) preserving `var(--safe-bottom)`.
   - Clean `Plan` / `Logs` / `Profile` styling (refined label sizing, crisp active amber state, clean icon alignment).
-- [ ] **Modals & Alerts (`src/css/index.css`, `Modal.tsx`, `SyncStatusBanner.tsx`):**
+- [x] **Modals & Alerts (`src/css/index.css`, `Modal.tsx`, `SyncStatusBanner.tsx`):**
   - `.modal-overlay`: `background-color: rgba(5, 5, 6, 0.72); backdrop-filter: blur(8px);`.
   - `.modal-content`: uniform `1px solid var(--border-color)`, `--radius`, `max-height: 82vh`, `animation: modalEnter 0.18s ease-out`, clean header divider and crisp close button target.
   - `.alert-error`: calm `--danger-tint` fill with `1px solid var(--danger-border)` and `--danger` text.

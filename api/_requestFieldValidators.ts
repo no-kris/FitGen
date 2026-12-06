@@ -1,6 +1,7 @@
 import { normalizeWeekday } from "../src/shared/validation";
 import type { Weekday } from "../src/shared/validation";
 import { normalizeProfileText } from "../src/shared/normalizeProfileText";
+import { MAX_TEXT_INPUT_LENGTH } from "../src/shared/inputLimits";
 
 const DURATION_STRING_PATTERN = /^\s*\d+(?:\.\d+)?\s*$/;
 const INTEGER_STRING_PATTERN = /^\s*\d+\s*$/;
@@ -114,8 +115,8 @@ export function validateStrictOptionalProfileText(
   if (value === undefined || value === null) return "None";
 
   if (typeof value === "string") {
-    if (value.length > 500) {
-      errors.push(`${fieldPath}: must be at most 500 characters`);
+    if (value.length > MAX_TEXT_INPUT_LENGTH) {
+      errors.push(`${fieldPath}: must be at most ${MAX_TEXT_INPUT_LENGTH} characters`);
       return "None";
     }
     return normalizeProfileText(value);
@@ -140,14 +141,14 @@ export function validateStrictOptionalProfileText(
   return "None";
 }
 
-/** Leniently validates optional profile text, rejecting strings over 500 characters. */
+/** Leniently validates optional profile text, rejecting strings over MAX_TEXT_INPUT_LENGTH characters. */
 export function validateLenientOptionalProfileText(
   value: unknown,
   fieldPath: string,
   errors: string[]
 ): string {
-  if (typeof value === "string" && value.length > 500) {
-    errors.push(`${fieldPath}: must be at most 500 characters`);
+  if (typeof value === "string" && value.length > MAX_TEXT_INPUT_LENGTH) {
+    errors.push(`${fieldPath}: must be at most ${MAX_TEXT_INPUT_LENGTH} characters`);
     return "None";
   }
   return normalizeProfileText(value);

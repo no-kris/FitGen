@@ -39,14 +39,14 @@ export default function SyncStatusBanner({
           className
         )}
       >
-        <span className="text-lg font-bold">
+        <span className="sync-banner-message">
           {getErrorMessage(error, fallbackErrorMessage)}
         </span>
         <Button
           type="button"
           text="Retry Sync"
           onClick={() => onRetrySync?.()}
-          className="button btn-primary text-base font-bold uppercase p-2 letter-spacing-2 shrink-0"
+          className="button btn-secondary sync-banner-retry shrink-0"
         />
       </div>
     );
@@ -57,12 +57,9 @@ export default function SyncStatusBanner({
       <div
         role="status"
         aria-live="polite"
-        className={appendClassName(
-          "card p-3 flex items-center justify-center gap-2 text-muted text-lg font-bold",
-          className
-        )}
+        className={appendClassName("sync-banner-pending", className)}
       >
-        <Loader2 className="animate-spin" size={16} aria-hidden="true" />
+        <Loader2 className="animate-spin shrink-0" size={16} aria-hidden="true" />
         <span>{pendingMessage}</span>
       </div>
     );

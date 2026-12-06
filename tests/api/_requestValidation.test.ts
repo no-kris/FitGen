@@ -30,11 +30,16 @@ interface RequestFieldValidatorsModule {
 interface ValidateGenerateWeekBodyModule {
   validateGenerateWeekBody: (body: unknown) => ValidationResult<NormalizedGenerateWeekBody>;
 }
+interface InputLimitsModule {
+  MAX_TEXT_INPUT_LENGTH: number;
+}
 
 const FIELD_VALIDATORS_PATH = "../../api/_requestFieldValidators";
 const WEEK_BODY_PATH = "../../api/_validateGenerateWeekBody";
+const INPUT_LIMITS_PATH = "../../src/shared/inputLimits";
 let fieldsMod: RequestFieldValidatorsModule | null = null;
 let weekBodyMod: ValidateGenerateWeekBodyModule | null = null;
+let inputLimitsMod: InputLimitsModule | null = null;
 
 beforeAll(async () => {
   if (existsSync(new URL("../../api/_requestFieldValidators.ts", import.meta.url))) {
@@ -51,6 +56,13 @@ beforeAll(async () => {
       weekBodyMod = null;
     }
   }
+  if (existsSync(new URL("../../src/shared/inputLimits.ts", import.meta.url))) {
+    try {
+      inputLimitsMod = (await import(INPUT_LIMITS_PATH)) as InputLimitsModule;
+    } catch {
+      inputLimitsMod = null;
+    }
+  }
 });
 
 function getFieldsMod(): RequestFieldValidatorsModule {
@@ -61,6 +73,11 @@ function getFieldsMod(): RequestFieldValidatorsModule {
 function getWeekBodyMod(): ValidateGenerateWeekBodyModule {
   expect(weekBodyMod, "api/_validateGenerateWeekBody.ts must exist").not.toBeNull();
   return weekBodyMod as ValidateGenerateWeekBodyModule;
+}
+
+function getInputLimitsMod(): InputLimitsModule {
+  expect(inputLimitsMod, "src/shared/inputLimits.ts must exist").not.toBeNull();
+  return inputLimitsMod as InputLimitsModule;
 }
 
 function makeValidWeekBody(overrides: Record<string, unknown> = {}) {
@@ -163,27 +180,31 @@ describe("api/_requestFieldValidators", () => {
 
   it("validates strict and lenient optional profile text", () => {
     const { validateStrictOptionalProfileText, validateLenientOptionalProfileText } = getFieldsMod();
+    const { MAX_TEXT_INPUT_LENGTH } = getInputLimitsMod();
+    const maxLenText = "a".repeat(MAX_TEXT_INPUT_LENGTH);
     const okErrors: string[] = [];
     expect(validateStrictOptionalProfileText(undefined, "exclusions", okErrors)).toBe("None");
     expect(validateStrictOptionalProfileText(null, "exclusions", okErrors)).toBe("None");
+    expect(validateStrictOptionalProfileText(maxLenText, "exclusions", okErrors)).toBe(maxLenText);
     expect(validateStrictOptionalProfileText(["  Knee ", "none"], "exclusions", okErrors)).toBe("Knee");
+    expect(validateLenientOptionalProfileText(maxLenText, "priorities", okErrors)).toBe(maxLenText);
     expect(validateLenientOptionalProfileText(["  Back "], "priorities", okErrors)).toBe("Back");
     expect(validateLenientOptionalProfileText(123, "priorities", okErrors)).toBe("None");
     expect(okErrors).toEqual([]);
 
     const badErrors: string[] = [];
-    expect(validateStrictOptionalProfileText("a".repeat(501), "exclusions", badErrors)).toBe("None");
+    expect(validateStrictOptionalProfileText("a".repeat(MAX_TEXT_INPUT_LENGTH + 1), "exclusions", badErrors)).toBe("None");
     expect(validateStrictOptionalProfileText(Array(21).fill("x"), "exclusions", badErrors)).toBe("None");
     expect(validateStrictOptionalProfileText(["ok", 42, "b".repeat(101)], "exclusions", badErrors)).toBe("None");
     expect(validateStrictOptionalProfileText(123, "exclusions", badErrors)).toBe("None");
-    expect(validateLenientOptionalProfileText("c".repeat(501), "priorities", badErrors)).toBe("None");
+    expect(validateLenientOptionalProfileText("c".repeat(MAX_TEXT_INPUT_LENGTH + 1), "priorities", badErrors)).toBe("None");
     expect(badErrors).toEqual([
-      "exclusions: must be at most 500 characters",
+      `exclusions: must be at most ${MAX_TEXT_INPUT_LENGTH} characters`,
       "exclusions: must contain at most 20 items",
       "exclusions[1]: must be a string of at most 100 characters",
       "exclusions[2]: must be a string of at most 100 characters",
       "exclusions: must be a string or an array of strings",
-      "priorities: must be at most 500 characters",
+      `priorities: must be at most ${MAX_TEXT_INPUT_LENGTH} characters`,
     ]);
   });
 });
@@ -258,6 +279,12 @@ describe("validateGenerateWeekBody", () => {
       expect(minimal.data.profile).toMatchObject({ duration: 60, exclusions: "None", priorities: "None" });
       expect(minimal.data).toMatchObject({ programName: "", recentWorkouts: [], feedback: "" });
       expect("dayNumber" in minimal.data.lastWeek.schedule[0]).toBe(false);
+    }
+
+    const maxFeedback = validateGenerateWeekBody(makeValidWeekBody({ feedback: "f".repeat(1000) }));
+    expect(maxFeedback.ok).toBe(true);
+    if (maxFeedback.ok) {
+      expect(maxFeedback.data.feedback).toHaveLength(1000);
     }
   });
 

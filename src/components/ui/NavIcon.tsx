@@ -18,9 +18,7 @@ export default function NavIcon({
     <Button
       type="button"
       onClick={onClick}
-      className={`btn-nav flex flex-col items-center gap-2 ${
-        active ? "active" : ""
-      }`}
+      className={`btn-nav${active ? " active" : ""}`}
       text={label}
       Icon={Icon}
       aria-current={active ? "page" : undefined}

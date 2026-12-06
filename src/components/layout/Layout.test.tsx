@@ -43,9 +43,9 @@ describe("Layout", () => {
   });
 
   it.each<{ view: AppView; activeLabel: string; targetLabel: string; targetView: AppView }>([
-    { view: VIEWS.PLAN, activeLabel: "PLAN", targetLabel: "LOGS", targetView: VIEWS.LOGS },
-    { view: VIEWS.LOGS, activeLabel: "LOGS", targetLabel: "PROFILE", targetView: VIEWS.PROFILE },
-    { view: VIEWS.PROFILE, activeLabel: "PROFILE", targetLabel: "PLAN", targetView: VIEWS.PLAN },
+    { view: VIEWS.PLAN, activeLabel: "Plan", targetLabel: "Logs", targetView: VIEWS.LOGS },
+    { view: VIEWS.LOGS, activeLabel: "Logs", targetLabel: "Profile", targetView: VIEWS.PROFILE },
+    { view: VIEWS.PROFILE, activeLabel: "Profile", targetLabel: "Plan", targetView: VIEWS.PLAN },
   ])(
     "renders Primary navigation landmark with aria-current=page on $activeLabel and switches view",
     ({ view, activeLabel, targetLabel, targetView }) => {
@@ -64,7 +64,7 @@ describe("Layout", () => {
       const buttons = within(nav).getAllByRole("button");
       expect(buttons).toHaveLength(3);
 
-      for (const label of ["PLAN", "LOGS", "PROFILE"]) {
+      for (const label of ["Plan", "Logs", "Profile"]) {
         const btn = within(nav).getByRole("button", { name: label });
         expect(btn.getAttribute("type")).toBe("button");
         expect(btn.getAttribute("aria-current")).toBe(

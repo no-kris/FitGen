@@ -21,19 +21,19 @@ export default function Layout({ children }: LayoutProps): ReactElement {
         <nav className="bottom-nav" aria-label="Primary navigation">
           <NavIcon
             icon={Calendar}
-            label="PLAN"
+            label="Plan"
             onClick={() => setView(VIEWS.PLAN)}
             active={view === VIEWS.PLAN}
           />
           <NavIcon
             icon={Dumbbell}
-            label="LOGS"
+            label="Logs"
             onClick={() => setView(VIEWS.LOGS)}
             active={view === VIEWS.LOGS}
           />
           <NavIcon
             icon={User}
-            label="PROFILE"
+            label="Profile"
             onClick={() => setView(VIEWS.PROFILE)}
             active={view === VIEWS.PROFILE}
           />
