@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
+import { MAX_TEXT_INPUT_LENGTH } from "../../shared/inputLimits";
 import ReportIssueModal from "./ReportIssueModal";
 
 describe("ReportIssueModal", () => {
@@ -9,18 +10,25 @@ describe("ReportIssueModal", () => {
     vi.clearAllMocks();
   });
 
-  it("renders nothing when closed and renders dialog, accessible input, and type=button actions when open", () => {
+  it("renders nothing when closed and renders dialog, accessible textarea with counter, and type=button actions when open", () => {
     const onClose = vi.fn();
     const { rerender } = render(<ReportIssueModal isOpen={false} onClose={onClose} />);
     expect(screen.queryByRole("dialog")).toBeNull();
 
     rerender(<ReportIssueModal isOpen onClose={onClose} />);
 
-    expect(screen.getByRole("dialog", { name: "File Report" })).toBeTruthy();
-    expect(screen.getByLabelText("Reason for report")).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "File Report" });
+    const textarea = within(dialog).getByLabelText<HTMLTextAreaElement>("Reason for report");
+    expect(textarea.tagName).toBe("TEXTAREA");
+    expect(textarea.rows).toBe(4);
+    expect(textarea.maxLength).toBe(MAX_TEXT_INPUT_LENGTH);
 
-    const cancelBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" });
-    const submitBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Submit" });
+    const counter = within(dialog).getByText(`0 / ${MAX_TEXT_INPUT_LENGTH}`);
+    expect(counter.id.length).toBeGreaterThan(0);
+    expect(textarea.getAttribute("aria-describedby")).toBe(counter.id);
+
+    const cancelBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Cancel" });
+    const submitBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Submit" });
     expect(cancelBtn.type).toBe("button");
     expect(submitBtn.type).toBe("button");
     expect(submitBtn.disabled).toBe(true);
@@ -38,33 +46,39 @@ describe("ReportIssueModal", () => {
     expect(onSubmitReport).not.toHaveBeenCalled();
   });
 
-  it("submits encoded mailto href via onSubmitReport, clears input, and calls onClose", () => {
+  it("submits encoded mailto href via onSubmitReport, clears input and counter, and calls onClose", () => {
     const onClose = vi.fn();
     const onSubmitReport = vi.fn();
     render(<ReportIssueModal isOpen onClose={onClose} onSubmitReport={onSubmitReport} />);
 
-    const input = screen.getByLabelText<HTMLInputElement>("Reason for report");
-    fireEvent.change(input, { target: { value: "Timer froze & skipped set #2" } });
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>("Reason for report");
+    const reason = "Timer froze & skipped set #2";
+    fireEvent.change(textarea, { target: { value: reason } });
+    expect(screen.getByText(`${reason.length} / ${MAX_TEXT_INPUT_LENGTH}`)).toBeTruthy();
+
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 
     expect(onSubmitReport).toHaveBeenCalledTimes(1);
     expect(onSubmitReport.mock.calls[0][0]).toMatch(
       /^mailto:[^?]*\?subject=FitGen%20App%20Report&body=Timer%20froze%20%26%20skipped%20set%20%232$/
     );
-    expect(input.value).toBe("");
+    expect(textarea.value).toBe("");
+    expect(screen.getByText(`0 / ${MAX_TEXT_INPUT_LENGTH}`)).toBeTruthy();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("clears typed text and invokes onClose when Cancel is clicked", () => {
+  it("clears typed text and resets counter when Cancel is clicked", () => {
     const onClose = vi.fn();
     render(<ReportIssueModal isOpen onClose={onClose} />);
 
-    const input = screen.getByLabelText<HTMLInputElement>("Reason for report");
-    fireEvent.change(input, { target: { value: "Draft issue note" } });
-    expect(input.value).toBe("Draft issue note");
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>("Reason for report");
+    fireEvent.change(textarea, { target: { value: "Draft issue note" } });
+    expect(textarea.value).toBe("Draft issue note");
+    expect(screen.getByText(`16 / ${MAX_TEXT_INPUT_LENGTH}`)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(input.value).toBe("");
+    expect(textarea.value).toBe("");
+    expect(screen.getByText(`0 / ${MAX_TEXT_INPUT_LENGTH}`)).toBeTruthy();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

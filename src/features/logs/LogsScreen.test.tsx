@@ -27,9 +27,9 @@ describe("LogsScreen", () => {
     cleanup();
   });
 
-  it("renders DATA LOGS heading and empty state when no workouts have been logged", () => {
+  it("renders Data Logs heading and empty state when no workouts have been logged", () => {
     renderLogsScreen([]);
-    expect(screen.getByRole("heading", { name: "DATA LOGS" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Data Logs" })).toBeTruthy();
     expect(screen.getByText(/no entries recorded/i)).toBeTruthy();
   });
 
@@ -59,17 +59,21 @@ describe("LogsScreen", () => {
 
     expect(screen.getByText("Monday")).toBeTruthy();
     expect(screen.getByText("Push")).toBeTruthy();
-    expect(screen.getByText(/45 minutes \/ 2 exercises/i)).toBeTruthy();
+    expect(screen.getByText("45 min")).toBeTruthy();
+    expect(screen.getByText("2 exercises")).toBeTruthy();
     expect(screen.getByText(new Date(completedAt).toLocaleDateString())).toBeTruthy();
 
     const viewBtn = screen.getByRole<HTMLButtonElement>("button", { name: /view details/i });
     expect(viewBtn.type).toBe("button");
     expect(viewBtn.getAttribute("aria-expanded")).toBe("false");
+    const detailsId = viewBtn.getAttribute("aria-controls");
+    expect(detailsId).toBeTruthy();
     fireEvent.click(viewBtn);
 
+    expect(document.getElementById(detailsId!)).toBeTruthy();
     expect(screen.getByText("Bench Press")).toBeTruthy();
-    expect(screen.getByText(/set 1: 135lbs x 10 reps/i)).toBeTruthy();
-    expect(screen.queryByText(/155lbs/i)).toBeNull();
+    expect(screen.getByText("SET 1 · 135 lbs × 10")).toBeTruthy();
+    expect(screen.queryByText(/155\s*lbs/i)).toBeNull();
     expect(screen.getByText("Tricep Dip")).toBeTruthy();
     expect(screen.getByText(/no completed sets/i)).toBeTruthy();
 
@@ -94,12 +98,13 @@ describe("LogsScreen", () => {
 
     expect(screen.getByText("Wednesday")).toBeTruthy();
     expect(screen.getByText("Pull")).toBeTruthy();
-    expect(screen.getByText(/30 minutes \/ 1 exercises/i)).toBeTruthy();
+    expect(screen.getByText("30 min")).toBeTruthy();
+    expect(screen.getByText("1 exercise")).toBeTruthy();
     expect(screen.getByText(new Date(legacyDate).toLocaleDateString())).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /view details/i }));
     expect(screen.getByText("Barbell Row")).toBeTruthy();
-    expect(screen.getByText(/3 sets \/ 8-10 reps \/ 115 lbs/i)).toBeTruthy();
+    expect(screen.getByText("3 sets · 8-10 reps · 115 lbs")).toBeTruthy();
   });
 
   it("renders mixed flat and legacy entries newest-first, expands independently, and does not mutate input array", () => {

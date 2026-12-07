@@ -8,7 +8,7 @@ A pure-appearance visual upgrade (plus larger multi-line text boxes with a share
 | 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Done | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
 | 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Done | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
 | 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | Done | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
-| 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
+| 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Done | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
 
 ---
 
@@ -181,15 +181,15 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 **Goal:** Bring `LogsScreen` and `ProfileScreen` up to the same calm, uniform-border standard as the rest of the app.
 
-- [ ] **Logs Screen (`LogsScreen.tsx`):**
+- [x] **Logs Screen (`LogsScreen.tsx`):**
   - Refine screen header (`Data Logs` in `.font-display`) and empty state card.
   - Replace raw `::` title concatenation with clean day title + muted focus subtitle/chip, and display duration, exercise count, and date as crisp monospace metadata pills.
   - Style expand/collapse trigger as a clean full-width subtle row with rotating chevron (`ChevronDown` / `ChevronUp`) and clean divider above expanded exercise logs.
   - Format expanded set logs with tabular monospace alignment (`SET 1 · 185 lbs × 8`).
-- [ ] **Profile Hero Card (`ProfileDetailsCard.tsx`):**
+- [x] **Profile Hero Card (`ProfileDetailsCard.tsx`):**
   - Place the goal icon inside a quiet matte rounded-square emblem (matching `WelcomeScreen`), clean title-case goal heading, and quiet metadata pills for `level` and `days/week`.
   - Replace the all-caps amber bullet list (`Equipment`, `Exclusions`, `Priorities`) with clean key-value rows (muted label left/top, crisp `--text-main` value) inside the uniform `1px` card.
-- [ ] **Account Actions, Calm Danger Zone & Issue Report (`AccountActionsSection.tsx`, `ReportIssueModal.tsx`):**
+- [x] **Account Actions, Calm Danger Zone & Issue Report (`AccountActionsSection.tsx`, `ReportIssueModal.tsx`):**
   - Remove the oversized bright red `RESET SYSTEM` button from the top of the action stack.
   - Group standard actions (`Logout`, `File Report`, `Privacy Policy`) into clean, uniform matte button/list rows.
   - Place `Reset Program` / `Reset System` and `Delete Account` into a quiet, clearly separated **"Danger Zone"** card using `.btn-danger-subtle` styling so destructive actions are unmistakable without overpowering the screen.

@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent, type ReactElement } from "react";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
-import TextInput from "../../components/ui/TextInput";
+import TextArea from "../../components/ui/TextArea";
+import { MAX_TEXT_INPUT_LENGTH } from "../../shared/inputLimits";
 import type { ModalBaseProps } from "../../types";
 
 export interface ReportIssueModalProps
@@ -43,35 +44,35 @@ export default function ReportIssueModal({
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="File Report">
-      <div className="flex flex-col gap-4">
-        <p className="text-base text-muted line-height-2 letter-spacing-2">
+      <div className="report-modal-body">
+        <p className="report-modal-intro">
           Describe the issue you are experiencing. This will open your default
           email client.
         </p>
-        <TextInput
-          id={undefined}
-          label={undefined}
-          aria-label="Reason for report"
-          placeholder="Reason for report..."
+        <TextArea
+          label="Reason for report"
+          placeholder="Describe what happened..."
           value={reportReason}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
             setReportReason(e.target.value)
           }
-          className="input input-bordered w-full text-primary"
+          rows={4}
+          maxLength={MAX_TEXT_INPUT_LENGTH}
+          showCounter
         />
-        <div className="flex justify-end gap-2">
+        <div className="report-modal-actions">
           <Button
             type="button"
             text="Cancel"
             onClick={handleClose}
-            className="button btn-muted font-bold text-lg uppercase p-3"
+            className="btn-secondary report-modal-btn"
           />
           <Button
             type="button"
             text="Submit"
             onClick={handleSubmit}
             disabled={!reportReason.trim()}
-            className="button btn-primary font-bold text-lg uppercase p-3"
+            className="btn-primary report-modal-btn"
           />
         </div>
       </div>

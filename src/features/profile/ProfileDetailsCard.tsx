@@ -27,36 +27,67 @@ export default function ProfileDetailsCard({
   const exclusions = normalizeProfileText(profile?.exclusions);
   const priorities = normalizeProfileText(profile?.priorities);
 
-  const planDetails = [
-    `Equipment: ${equipment}`,
-    exclusions !== "None"
-      ? `Exclusions: ${exclusions}`
-      : "No exclusions requested",
-    priorities !== "None"
-      ? `Priorities: ${priorities}`
-      : "No priorities requested",
-  ];
+  const daysLabel = `${selectedDaysCount} ${
+    selectedDaysCount === 1 ? "day" : "days"
+  }/week`;
+  const exclusionsText =
+    exclusions !== "None" ? exclusions : "No exclusions requested";
+  const prioritiesText =
+    priorities !== "None" ? priorities : "No priorities requested";
 
   return (
-    <div className="flex flex-col">
-      <div className="text-center mt-6">
-        <div className="card p-6 mb-8">
-          <Icon size={46} className="mb-4 text-primary" aria-hidden="true" />
-          <h2 className="text-2xl font-bold mb-2 uppercase">{goal}</h2>
-          <p className="text-base text-muted uppercase">
-            {level} // {selectedDaysCount} DAYS/WEEK
-          </p>
-          <div className="flex flex-col text-center gap-4 mt-4">
-            <ul className="text-lg font-bold text-primary uppercase letter-spacing-2 line-height-2 list-none">
-              {planDetails.map((detail, index) => (
-                <li key={index} className="mb-2 text-left">
-                  {detail}
-                </li>
-              ))}
-            </ul>
-          </div>
+    <section className="card profile-hero-card" aria-label="Training profile">
+      <div className="profile-hero-top">
+        <div className="profile-emblem">
+          <Icon size={28} className="text-primary" aria-hidden="true" />
+        </div>
+        {goal && <h2 className="profile-goal-title">{goal}</h2>}
+        <div className="profile-meta-pills">
+          {level && (
+            <span className="badge badge-muted profile-meta-pill">{level}</span>
+          )}
+          <span className="badge badge-muted">{daysLabel}</span>
         </div>
       </div>
-    </div>
+
+      <dl className="profile-details-list">
+        <div className="profile-detail-row">
+          <dt className="profile-detail-label">Equipment</dt>
+          <dd
+            className={
+              equipment
+                ? "profile-detail-value profile-detail-value-cap"
+                : "profile-detail-value profile-detail-value-muted"
+            }
+          >
+            {equipment || "Not specified"}
+          </dd>
+        </div>
+        <div className="profile-detail-row">
+          <dt className="profile-detail-label">Exclusions</dt>
+          <dd
+            className={
+              exclusions !== "None"
+                ? "profile-detail-value"
+                : "profile-detail-value profile-detail-value-muted"
+            }
+          >
+            {exclusionsText}
+          </dd>
+        </div>
+        <div className="profile-detail-row">
+          <dt className="profile-detail-label">Priorities</dt>
+          <dd
+            className={
+              priorities !== "None"
+                ? "profile-detail-value"
+                : "profile-detail-value profile-detail-value-muted"
+            }
+          >
+            {prioritiesText}
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }

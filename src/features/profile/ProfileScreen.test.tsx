@@ -76,17 +76,28 @@ describe("ProfileScreen", () => {
 
   afterEach(cleanup);
 
-  it("renders profile summary, all 5 action buttons, and opens PRIVACY POLICY securely", () => {
+  it("renders profile summary, Account and Danger Zone actions, and opens Privacy Policy securely", () => {
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     try {
       renderProfileScreen();
+      expect(screen.getByRole("heading", { level: 1, name: "Profile" })).toBeTruthy();
       expect(screen.getByRole("heading", { name: "Build Muscle" })).toBeTruthy();
-      expect(screen.getByText(/Intermediate \/\/ 3 DAYS\/WEEK/i)).toBeTruthy();
-      expect(screen.getByText("Equipment: Full Gym")).toBeTruthy();
-      for (const name of ["RESET SYSTEM", "LOGOUT", "PRIVACY POLICY", "DELETE ACCOUNT", "File REPORT"]) {
-        expect(screen.getByRole("button", { name })).toBeTruthy();
+      expect(screen.getByText("Intermediate")).toBeTruthy();
+      expect(screen.getByText("3 days/week")).toBeTruthy();
+      expect(screen.getByText("Equipment")).toBeTruthy();
+      expect(screen.getByText("Full Gym")).toBeTruthy();
+
+      const accountRegion = screen.getByRole("region", { name: "Account" });
+      for (const name of ["Logout", "File Report", "Privacy Policy"]) {
+        expect(within(accountRegion).getByRole("button", { name })).toBeTruthy();
       }
-      fireEvent.click(screen.getByRole("button", { name: "PRIVACY POLICY" }));
+      const dangerRegion = screen.getByRole("region", { name: "Danger Zone" });
+      for (const name of ["Reset Program", "Delete Account"]) {
+        expect(within(dangerRegion).getByRole("button", { name })).toBeTruthy();
+      }
+      expect(screen.queryByRole("button", { name: /reset system/i })).toBeNull();
+
+      fireEvent.click(within(accountRegion).getByRole("button", { name: "Privacy Policy" }));
       expect(openSpy).toHaveBeenCalledWith(PRIVACY_URL, "_blank", "noopener,noreferrer");
     } finally {
       openSpy.mockRestore();
@@ -104,17 +115,21 @@ describe("ProfileScreen", () => {
     { label: "undefined", value: undefined },
   ])("renders fallback exclusions/priorities copy for $label", ({ value }) => {
     renderProfileScreen({ profile: { ...DEFAULT_PROFILE, exclusions: value, priorities: value } });
+    expect(screen.getByText("Exclusions")).toBeTruthy();
+    expect(screen.getByText("Priorities")).toBeTruthy();
     expect(screen.getByText("No exclusions requested")).toBeTruthy();
     expect(screen.getByText("No priorities requested")).toBeTruthy();
     expect(screen.queryByText(/Exclusions:|Priorities:|undefined|null/i)).toBeNull();
   });
 
   it.each<{ label: string; exclusions: ProfileTextInput; priorities: ProfileTextInput; ex: string; pr: string }>([
-    { label: "trimmed strings", exclusions: "knee pain", priorities: "  legs, back  ", ex: "Exclusions: knee pain", pr: "Priorities: legs, back" },
-    { label: "joined legacy arrays", exclusions: ["knee pain", "shoulder"], priorities: ["legs", "core"], ex: "Exclusions: knee pain, shoulder", pr: "Priorities: legs, core" },
+    { label: "trimmed strings", exclusions: "knee pain", priorities: "  legs, back  ", ex: "knee pain", pr: "legs, back" },
+    { label: "joined legacy arrays", exclusions: ["knee pain", "shoulder"], priorities: ["legs", "core"], ex: "knee pain, shoulder", pr: "legs, core" },
   ])("renders non-empty $label exclusions and priorities", ({ exclusions, priorities, ex, pr }) => {
     renderProfileScreen({ profile: { ...DEFAULT_PROFILE, exclusions, priorities } });
+    expect(screen.getByText("Exclusions")).toBeTruthy();
     expect(screen.getByText(ex)).toBeTruthy();
+    expect(screen.getByText("Priorities")).toBeTruthy();
     expect(screen.getByText(pr)).toBeTruthy();
     expect(screen.queryByText("No exclusions requested")).toBeNull();
     expect(screen.queryByText("No priorities requested")).toBeNull();
@@ -127,7 +142,7 @@ describe("ProfileScreen", () => {
     expect(status.textContent).toContain("Syncing your cloud data...");
     expect(screen.queryByRole("alert")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "RESET SYSTEM" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Program" }));
     const dialog = screen.getByRole("dialog", { name: "Reset Program?" });
     expect(within(dialog).getByRole("status").textContent).toContain("Still syncing your cloud data...");
     expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Reset Program" }).disabled).toBe(true);
@@ -142,7 +157,7 @@ describe("ProfileScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry Sync" }));
     expect(retrySync).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "RESET SYSTEM" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Program" }));
     const dialog = screen.getByRole("dialog", { name: "Reset Program?" });
     expect(within(dialog).getByRole("alert").textContent).toContain("Cloud connection timed out");
     expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Reset Program" }).disabled).toBe(true);
@@ -162,7 +177,7 @@ describe("ProfileScreen", () => {
     const handleResetSystem = vi.fn().mockReturnValueOnce(deferred.promise).mockResolvedValueOnce(undefined);
     const { rerenderWith } = renderProfileScreen({ handleResetSystem });
 
-    fireEvent.click(screen.getByRole("button", { name: "RESET SYSTEM" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Program" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Reset Program?" })).getByRole("button", { name: "Reset Program" }));
 
     expect(() => rerenderWith({ profile: null, plan: null })).not.toThrow();
@@ -193,7 +208,7 @@ describe("ProfileScreen", () => {
     authServiceMock.deleteAccount.mockImplementationOnce(async () => { callOrder.push("deleteAccount"); });
 
     renderProfileScreen({ clearStorage, deleteAll });
-    fireEvent.click(screen.getByRole("button", { name: "DELETE ACCOUNT" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Account" }));
 
     const dialog = screen.getByRole("dialog", { name: "Delete Account?" });
     const confirmBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Confirm Delete" });
@@ -218,7 +233,7 @@ describe("ProfileScreen", () => {
     localStorage.setItem("theme", "dark");
 
     renderProfileScreen({ clearStorage, deleteAll });
-    fireEvent.click(screen.getByRole("button", { name: "LOGOUT" }));
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
     const btn = screen.getByRole<HTMLButtonElement>("button", { name: /logging out/i });
     expect(btn.disabled).toBe(true);
@@ -246,7 +261,7 @@ describe("ProfileScreen", () => {
 
     try {
       renderProfileScreen({ clearStorage });
-      fireEvent.click(screen.getByRole("button", { name: "LOGOUT" }));
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       expect((await screen.findByRole("alert")).textContent).toContain("Failed to log out. Please try again.");
       expect(localStorage.getItem("fitgen:active:v1")).not.toBeNull();
@@ -265,7 +280,7 @@ describe("ProfileScreen", () => {
 
   it("opens File Report modal with accessible input, validates Submit, and closes on Cancel", () => {
     renderProfileScreen();
-    fireEvent.click(screen.getByRole("button", { name: "File REPORT" }));
+    fireEvent.click(screen.getByRole("button", { name: "File Report" }));
 
     const dialog = screen.getByRole("dialog", { name: "File Report" });
     const submitBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Submit" });

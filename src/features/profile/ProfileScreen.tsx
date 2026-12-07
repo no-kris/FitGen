@@ -31,7 +31,11 @@ export default function ProfileScreen(): ReactElement {
   const isSyncPending = Boolean(user && status === "loading");
 
   return (
-    <>
+    <div className="profile-screen">
+      <header className="screen-header">
+        <h1 className="screen-title">Profile</h1>
+      </header>
+
       <ProfileDetailsCard profile={profile} />
       <AccountActionsSection
         isSyncPending={isSyncPending}
@@ -70,6 +74,6 @@ export default function ProfileScreen(): ReactElement {
           onClose={() => setActiveModal(null)}
         />
       )}
-    </>
+    </div>
   );
 }
