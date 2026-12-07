@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Marketing version (CFBundleShortVersionString, e.g. 2.0)"
+        description: "Marketing version (CFBundleShortVersionString, e.g. 2.0.0)"
         required: true
-        default: "2.0"
+        default: "2.0.0"
       build_number:
         description: "Build number (CFBundleVersion, must increment per version)"
         required: true
@@ -86,7 +86,7 @@ jobs:
             --splashBackgroundColorDark '#09090b'
           npx --no-install cap sync ios
 
-      - name: Archive iOS app (unsigned)
+      - name: Archive iOS app (unsigned, iPhone-only)
         env:
           APP_VERSION: ${{ inputs.version }}
           APP_BUILD_NUMBER: ${{ inputs.build_number }}
@@ -100,6 +100,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            TARGETED_DEVICE_FAMILY=1 \
             MARKETING_VERSION="$APP_VERSION" \
             CURRENT_PROJECT_VERSION="$APP_BUILD_NUMBER" \
             CODE_SIGN_IDENTITY="" \
