@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Marketing version (CFBundleShortVersionString, e.g. 1.1.0)"
+        description: "Marketing version (CFBundleShortVersionString, e.g. 2.0)"
         required: true
-        default: "1.1.0"
+        default: "2.0"
       build_number:
         description: "Build number (CFBundleVersion, must increment per version)"
         required: true
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-and-upload:
-    runs-on: macos-15
+    runs-on: macos-26
     environment: ios-release
     timeout-minutes: 30
 
@@ -92,6 +92,7 @@ jobs:
           APP_BUILD_NUMBER: ${{ inputs.build_number }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          xcodebuild -version
           xcodebuild archive \
             -project ios/App/App.xcodeproj \
             -scheme App \
