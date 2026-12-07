@@ -210,7 +210,6 @@ Target `:root` palette and geometry in `src/css/utils.css`:
 
 ### Pre-Merge Checklist (Before Merging `ui-redesign` → `iphone`)
 
-- [ ] Revert the branch-only orchestrator override so `iphone` keeps strict TDD:
-  `git checkout iphone -- .agents/agents/orchestrator.md`
-- [ ] Verify `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` all pass cleanly.
-- [ ] Visually verify all screens on iOS simulator/device (`npx cap sync ios`) before merging into `iphone`.
+- [x] Remove the branch-only Cosmetic-Only Mode override from `.agents/agents/orchestrator.md` (preserving `ce4cc74` MCP refresh hardening) so `iphone` keeps strict TDD.
+- [x] Verify `npm run typecheck`, `npx eslint src api tests`, `npm test`, and `npm run build` all pass cleanly.
+- [x] Visually verify all screens before merging into `iphone`.

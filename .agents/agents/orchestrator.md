@@ -58,21 +58,12 @@ Create `docs/orchestrator-runs/<slug>-<YYYY-MM-DD>/` and open `log.md` with the 
 10. **Reviewer.** `review.md` passes, or rejects with findings against `.memory/knowledge/coding-standards.md`.
 11. **Rounds.** On reject, pass the findings verbatim to the implementer or styler. Maximum 3 rounds per run, shared with stage 9: a round is one implementer/styler build (the first is round 1), and a still-red green gate or a reviewer reject each start the next. If round 3 is still red or rejected, escalate with the accumulated findings and stop. A review pass ends the stages; write the final verdict.
 
-<!-- BRANCH-ONLY (ui-redesign): revert .agents/agents/orchestrator.md before merging into iphone -->
-## Cosmetic-Only Mode (Branch-Only: `ui-redesign`)
-
-For pure appearance/CSS refactor runs on this branch (no behavior, data-shape, hook, or API changes):
-
-- **Skip `tester` (Stages 3, 4, and 7)** whenever the approved `spec.md` confirms the phase is cosmetic-only and requires no test edits. Do **not** generate `red-proof.md` or `green-report-round-<N>.md`, and do **not** ask `tester` to write CSS/class-name tests.
-- **Sequence:** Stage 1 (`ui`) → Stage 2 (Human gate) → Stage 5 (`implementer`, only if JSX markup/config/font imports change) → Stage 6 (`styler`) → Stage 8 (`verifier`, running full `npm test`, `npx eslint src api tests`, `npm run typecheck`, `npm run build`, and `git diff --stat`) → Stage 9 (Green gate: passes when `verifier`'s `npm test`, lint, typecheck, and build all exit 0 and no test files were changed) → Stage 10 (`reviewer`).
-- **Exception (tested copy/ARIA updates):** If a cosmetic phase intentionally changes copy or accessible structure asserted by existing tests (listed explicitly in `spec.md`, e.g. `[DONE]` → `Done` in `Schedule.test.tsx`), run `tester` **only** to update those specific assertions (never add new CSS/class-name tests), then proceed through `verifier` and `reviewer`.
-
 ## Recording
 
 Write only `log.md`: the baseline, per-stage status, gate results, review verdict, rounds used, and the final verdict. If a stage output is missing or vague, re-request that role; never fill the gap by doing the work yourself.
 
 ## Done When
 
-The run directory holds a relevant `spec.md`, `red-proof.md` and `green-report-round-<N>.md` (omitted when running in Cosmetic-Only Mode), `verification.md`, `review.md`, and `log.md`; every gate result is recorded with the evidence you were given and each loop counted; and your final message to the human states the verdict, what changed against the baseline, rounds used, which verification is real versus pending, and anything escalated.
+The run directory holds a relevant `spec.md`, `red-proof.md`, one `green-report-round-<N>.md` per build round, `verification.md`, `review.md`, and `log.md`; every gate result is recorded with the evidence you were given and each loop counted; and your final message to the human states the verdict, what changed against the baseline, rounds used, which verification is real versus pending, and anything escalated.
 
 Nothing is committed or merged. That is the human's decision.
