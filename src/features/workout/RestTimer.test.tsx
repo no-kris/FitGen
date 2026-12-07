@@ -145,4 +145,41 @@ describe("RestTimer", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(() => unmount()).not.toThrow();
   });
+
+  it("renders SVG progress ring, updates stroke-dashoffset during countdown, and clamps after +30 Seconds", () => {
+    const readNumericAttr = (el: Element | null, attr: string): number => {
+      const raw = el?.getAttribute(attr);
+      expect(raw).toBeTruthy();
+      const value = Number(raw);
+      expect(Number.isFinite(value)).toBe(true);
+      return value;
+    };
+
+    const { container } = render(
+      <RestTimer restTime={20} onRestComplete={vi.fn()} />
+    );
+
+    const progressCircle = container.querySelector(
+      "circle.rest-timer-ring-progress"
+    );
+    expect(progressCircle).not.toBeNull();
+    expect(screen.getByText("of 0:20")).toBeTruthy();
+
+    const circumference = readNumericAttr(progressCircle, "stroke-dasharray");
+    expect(circumference).toBeGreaterThan(0);
+
+    const initialOffset = readNumericAttr(progressCircle, "stroke-dashoffset");
+    expect(initialOffset).toBeCloseTo(0, 5);
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    const halfwayOffset = readNumericAttr(progressCircle, "stroke-dashoffset");
+    expect(halfwayOffset).toBeCloseTo(circumference * 0.5, 5);
+
+    fireEvent.click(screen.getByRole("button", { name: /\+30 seconds/i }));
+    const extendedOffset = readNumericAttr(progressCircle, "stroke-dashoffset");
+    expect(extendedOffset).toBeGreaterThanOrEqual(0);
+    expect(extendedOffset).toBeCloseTo(0, 5);
+  });
 });

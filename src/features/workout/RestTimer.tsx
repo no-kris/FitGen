@@ -1,9 +1,15 @@
-import { ArrowRightCircle, Clock, PlusCircle } from "lucide-react";
+import { ArrowRightCircle, PlusCircle } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { KeepAwake } from "@capacitor-community/keep-awake";
 import formatTimer from "../../utils/formatTimer";
 import parseRestSeconds from "../../utils/parseRestSeconds";
 import Button from "../../components/ui/Button";
+
+const RING_SIZE = 220;
+const RING_STROKE_WIDTH = 6;
+const RING_CENTER = RING_SIZE / 2;
+const RING_RADIUS = (RING_SIZE - RING_STROKE_WIDTH) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export interface RestTimerProps {
   restTime?: number | string | null;
@@ -77,6 +83,12 @@ export default function RestTimer({
     onRestCompleteRef.current();
   };
 
+  const rawProgress = initialRestTime > 0 ? timeLeft / initialRestTime : 0;
+  const progress = Number.isFinite(rawProgress)
+    ? Math.min(1, Math.max(0, rawProgress))
+    : 0;
+  const strokeDashoffset = RING_CIRCUMFERENCE * (1 - progress);
+
   return (
     <div
       className="rest-timer-overlay"
@@ -84,31 +96,60 @@ export default function RestTimer({
       aria-modal="true"
       aria-label="Rest timer"
     >
-      <div className="flex flex-col justify-center items-center w-full max-w-md animate-enter">
-        <Clock
-          size={48}
-          className="animate-spin mb-2 text-primary"
-          aria-hidden="true"
-        />
-        <span className="timer-label">Resting</span>
+      <div className="rest-timer-panel">
+        <span className="rest-timer-label">Resting</span>
 
-        <div className="timer-hero">{formatTimer(timeLeft)}</div>
+        <div className="rest-timer-ring">
+          <svg
+            className="rest-timer-ring-svg"
+            viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+            aria-hidden="true"
+          >
+            <circle
+              className="rest-timer-ring-track"
+              cx={RING_CENTER}
+              cy={RING_CENTER}
+              r={RING_RADIUS}
+              strokeWidth={RING_STROKE_WIDTH}
+            />
+            <circle
+              className="rest-timer-ring-progress"
+              cx={RING_CENTER}
+              cy={RING_CENTER}
+              r={RING_RADIUS}
+              strokeWidth={RING_STROKE_WIDTH}
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={strokeDashoffset}
+            />
+          </svg>
 
-        <div className="flex flex-col gap-4 w-full px-8">
+          <div className="rest-timer-readout">
+            <span className="rest-timer-countdown">
+              {formatTimer(timeLeft)}
+            </span>
+            <span className="rest-timer-total">
+              of {formatTimer(initialRestTime)}
+            </span>
+          </div>
+        </div>
+
+        <div className="rest-timer-actions">
           <Button
+            type="button"
             onClick={handleSkipRest}
             text="Skip Rest"
             Icon={ArrowRightCircle}
-            iconSize={20}
-            className="btn-primary w-full p-4 text-lg font-bold flex justify-center items-center gap-2"
+            iconSize={18}
+            className="btn-primary rest-timer-action-btn"
           />
-
           <Button
+            type="button"
             onClick={handleAddTime}
             text="+30 Seconds"
             Icon={PlusCircle}
-            iconSize={20}
-            className="btn-secondary w-full p-4 text-lg font-medium flex justify-center items-center gap-2"
+            iconSize={18}
+            className="btn-secondary rest-timer-action-btn"
           />
         </div>
       </div>

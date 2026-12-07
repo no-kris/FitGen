@@ -153,9 +153,9 @@ html {
 
 .grid-cols-workout {
   display: grid;
-  grid-template-columns: 0 2fr 2fr 2fr;
+  grid-template-columns: 2.8rem 1fr 1fr auto;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .flex-col {

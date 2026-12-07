@@ -158,7 +158,7 @@ export default function ActiveWorkout(): ReactElement | null {
           <span className="active-workout-timer">{formatTimer(elapsed)}</span>
           <Button
             type="button"
-            text="FINISH"
+            text="Finish"
             onClick={() => setConfirmModal("finish")}
             className="btn-primary active-workout-finish-btn"
             disabled={isSaving}
@@ -168,16 +168,16 @@ export default function ActiveWorkout(): ReactElement | null {
 
         <div className="active-workout-body">
           {session.saveError && !confirmModal && (
-            <div
-              role="alert"
-              className="alert-error flex items-center justify-between gap-3"
-            >
-              <span className="text-lg font-bold">{session.saveError}</span>
+            <div role="alert" className="alert-error active-workout-error-banner">
+              <span className="active-workout-error-text">
+                {session.saveError}
+              </span>
               <Button
+                type="button"
                 text="Retry"
                 onClick={handleConfirmFinish}
                 disabled={isSaving}
-                className="button btn-primary text-base font-bold uppercase p-2 letter-spacing-2"
+                className="btn-primary active-workout-retry-btn"
               />
             </div>
           )}
@@ -204,40 +204,44 @@ export default function ActiveWorkout(): ReactElement | null {
         }}
         title="Confirm Action"
       >
-        <div className="flex flex-col gap-3">
-          <p className="text-lg font-bold">
+        <div className="active-workout-modal-body">
+          <p className="active-workout-modal-prompt">
             {confirmModal === "exit" ? "Save progress?" : "Finished workout?"}
           </p>
           {confirmModal === "finish" && session.saveError && (
-            <div role="alert" className="alert-error text-lg font-bold">
+            <div role="alert" className="alert-error active-workout-error-text">
               {session.saveError}
             </div>
           )}
-          <div className="flex justify-center w-full gap-2">
+          <div className="active-workout-modal-actions">
             <Button
+              type="button"
               text="Cancel"
               onClick={() => setConfirmModal(null)}
               disabled={isSaving}
-              className="button btn-muted w-full font-bold text-lg uppercase p-4 letter-spacing-2"
+              className="btn-secondary active-workout-modal-btn"
             />
             {confirmModal === "exit" ? (
               <>
                 <Button
+                  type="button"
                   text="Save"
                   onClick={handleSaveProgress}
-                  className="button btn-primary w-full font-bold text-lg uppercase p-4 letter-spacing-2"
+                  className="btn-primary active-workout-modal-btn"
                 />
                 <Button
+                  type="button"
                   text="Discard"
                   onClick={handleDiscard}
-                  className="button btn-danger w-full font-bold text-lg uppercase p-4 letter-spacing-2"
+                  className="btn-danger active-workout-modal-btn"
                 />
               </>
             ) : (
               <Button
+                type="button"
                 text={
                   isSaving ? (
-                    <span className="flex items-center justify-center gap-2">
+                    <span className="active-workout-saving-label">
                       <Loader2
                         className="animate-spin"
                         size={16}
@@ -254,7 +258,7 @@ export default function ActiveWorkout(): ReactElement | null {
                 onClick={handleConfirmFinish}
                 disabled={isSaving}
                 aria-busy={isSaving}
-                className="button btn-primary w-full font-bold text-lg uppercase p-4 letter-spacing-2"
+                className="btn-primary active-workout-modal-btn"
               />
             )}
           </div>

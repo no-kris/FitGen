@@ -165,31 +165,99 @@ select:focus-visible,
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 2rem;
-  animation: fadeIn 0.3s ease-out;
+  padding: calc(var(--safe-top) + 2rem) 2.4rem calc(var(--safe-bottom) + 2rem);
+  animation: fadeIn 0.18s ease-out;
 }
 
-.timer-hero {
-  font-size: 8rem;
-  font-weight: 200;
-  line-height: 1;
-  color: var(--primary);
-  letter-spacing: -4px;
-  margin-bottom: 3rem;
-  margin-top: 1rem;
+.rest-timer-panel {
+  width: 100%;
+  max-width: 32rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4rem;
 }
 
-@media (max-width: 600px) {
-  .timer-hero {
-    font-size: 5rem;
-  }
-}
-
-.timer-label {
-  font-size: 3rem;
+.rest-timer-label {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  letter-spacing: 0.5rem;
   color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.rest-timer-ring {
+  position: relative;
+  width: 22rem;
+  height: 22rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rest-timer-ring-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.rest-timer-ring-track {
+  fill: none;
+  stroke: var(--border-color);
+}
+
+.rest-timer-ring-progress {
+  fill: none;
+  stroke: var(--primary);
+  transition: stroke-dashoffset 0.2s linear;
+}
+
+.rest-timer-readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+
+.rest-timer-countdown {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 4.8rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.rest-timer-total {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.rest-timer-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.rest-timer-action-btn {
+  width: 100%;
+  min-height: 4.8rem;
+  font-size: 1.5rem;
   font-weight: 600;
 }
 
@@ -1559,16 +1627,16 @@ select:focus-visible,
 
 .active-workout-back-btn {
   justify-self: start;
-  font-size: 2.5rem;
 }
 
 .active-workout-timer {
   justify-self: center;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 2.5rem;
+  font-size: 2.2rem;
   font-weight: 700;
   line-height: 1.2;
+  letter-spacing: 0.02em;
   color: var(--primary);
   white-space: nowrap;
 }
@@ -1576,9 +1644,9 @@ select:focus-visible,
 .active-workout-finish-btn {
   justify-self: end;
   padding: 0.8rem 1.6rem;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -1587,6 +1655,243 @@ select:focus-visible,
   flex-direction: column;
   gap: 1.6rem;
   padding: 1.6rem 2rem 0;
+}
+
+.active-workout-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+}
+
+.active-workout-error-text {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.active-workout-retry-btn {
+  flex-shrink: 0;
+  padding: 0.8rem 1.4rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.active-workout-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.active-workout-modal-prompt {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.active-workout-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.active-workout-modal-btn {
+  flex: 1;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.active-workout-saving-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+/*
+ * Workout Card & Set Rows
+ */
+.workout-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: 1.6rem;
+  width: 100%;
+}
+
+.workout-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workout-card-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+
+.workout-exercise-index {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.workout-exercise-name {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-main);
+  min-width: 0;
+  flex: 1;
+}
+
+.workout-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.workout-exercise-notes {
+  font-size: 1.3rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.workout-exercise-notes-label {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.workout-sets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: 100%;
+}
+
+.workout-sets-header {
+  padding: 0 0.7rem;
+}
+
+.workout-col-header {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.set-row {
+  padding: 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.set-row-completed {
+  background-color: var(--success-tint);
+  border-color: var(--success-border);
+}
+
+.set-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.set-row-completed .set-number {
+  color: var(--success);
+}
+
+.set-input {
+  min-width: 0;
+  width: 100%;
+  min-height: 4.4rem;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 0.8rem 0.6rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.set-input:not(:last-child) {
+  margin-bottom: 0;
+}
+
+.set-input::placeholder {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.set-row-completed .set-input {
+  border-color: var(--success-border);
+}
+
+.set-row-completed .set-input:focus,
+.set-row-completed .set-input:focus-visible {
+  border-color: var(--border-highlight);
+}
+
+.set-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  min-width: 8.6rem;
+}
+
+.set-check-btn {
+  color: var(--text-muted);
+}
+
+.set-check-btn-completed {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: var(--text-dark);
+}
+
+.set-check-btn-completed:hover:not(:disabled) {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: var(--text-dark);
+  opacity: 0.92;
+}
+
+.workout-add-set-btn {
+  width: 100%;
+  margin-top: 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1611,7 +1916,8 @@ select:focus-visible,
     transform: none;
   }
 
-  .progress-bar::-webkit-progress-value {
+  .progress-bar::-webkit-progress-value,
+  .rest-timer-ring-progress {
     transition: none;
   }
 }

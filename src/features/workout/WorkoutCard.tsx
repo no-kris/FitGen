@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Check, PlusCircle, Trash } from "lucide-react";
+import { Check, Plus, Trash } from "lucide-react";
 import { Haptics } from "@capacitor/haptics";
 import TextInput from "../../components/ui/TextInput";
 import Button from "../../components/ui/Button";
@@ -51,49 +51,47 @@ export default function WorkoutCard({
   return (
     <>
       {workout.exercises.map((exercise, exerciseIndex) => (
-        <div
-          key={exerciseIndex}
-          className="card flex flex-col justify-center items-center mb-4"
-        >
-          <div className="flex items-center mb-2">
-            <div className="flex flex-col gap-1">
-              <h4 className="font-bold text-lg uppercase letter-spacing-2">
-                {exercise.name}
-              </h4>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-base text-primary">
-                  {exercise.sets} x {exercise.reps}
-                </span>
-                <span className="text-base text-muted">
-                  / {exercise.rest} REST
-                </span>
-              </div>
-              {exercise.notes && (
-                <div className="mt-1 line-height-1">
-                  <span className="text-primary">NOTES: </span>
-                  {exercise.notes}
-                </div>
-              )}
+        <article key={exerciseIndex} className="card workout-card">
+          <div className="workout-card-header">
+            <div className="workout-card-title-row">
+              <span className="workout-exercise-index">
+                E{exerciseIndex + 1}
+              </span>
+              <h2 className="workout-exercise-name">{exercise.name}</h2>
             </div>
+            <div className="workout-card-meta">
+              <span className="badge badge-amber">
+                {exercise.sets} × {exercise.reps}
+              </span>
+              <span className="badge badge-muted">{exercise.rest} REST</span>
+            </div>
+            {exercise.notes && (
+              <p className="workout-exercise-notes">
+                <span className="workout-exercise-notes-label">Notes:</span>{" "}
+                {exercise.notes}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col mt-2">
+          <div className="workout-sets">
+            <div
+              className="grid-cols-workout workout-sets-header"
+              aria-hidden="true"
+            >
+              <span className="workout-col-header">SET</span>
+              <span className="workout-col-header">LBS</span>
+              <span className="workout-col-header">REPS</span>
+              <span className="set-row-actions" />
+            </div>
+
             {logs[exerciseIndex]?.sets.map((set, setIndex) => (
               <div
                 key={setIndex}
-                className={`grid-cols-workout p-2 mb-2 ${
-                  set.completed ? "bg-success opacity-50" : ""
+                className={`grid-cols-workout set-row ${
+                  set.completed ? "set-row-completed" : ""
                 }`}
               >
-                <div className="flex justify-center">
-                  <span
-                    className={`text-xl font-bold ${
-                      set.completed ? "text-dark" : ""
-                    }`}
-                  >
-                    {setIndex + 1}
-                  </span>
-                </div>
+                <span className="set-number">{setIndex + 1}</span>
                 <TextInput
                   id={`exercise-${exerciseIndex}-set-${setIndex}-weight`}
                   label={undefined}
@@ -102,9 +100,14 @@ export default function WorkoutCard({
                   placeholder="WEIGHT"
                   aria-label={`Set ${setIndex + 1} weight for ${exercise.name}`}
                   value={set.weight}
-                  className="input text-center placeholder-text m-0 w-full"
+                  className="input set-input"
                   onChange={(e) =>
-                    onUpdateSet(exerciseIndex, setIndex, "weight", e.target.value)
+                    onUpdateSet(
+                      exerciseIndex,
+                      setIndex,
+                      "weight",
+                      e.target.value
+                    )
                   }
                 />
                 <TextInput
@@ -115,13 +118,14 @@ export default function WorkoutCard({
                   placeholder="REPS"
                   aria-label={`Set ${setIndex + 1} reps for ${exercise.name}`}
                   value={set.reps}
-                  className="input text-center placeholder-text m-0 w-full"
+                  className="input set-input"
                   onChange={(e) =>
                     onUpdateSet(exerciseIndex, setIndex, "reps", e.target.value)
                   }
                 />
-                <div className="flex justify-center gap-3">
+                <div className="set-row-actions">
                   <Button
+                    type="button"
                     text=""
                     onClick={() => {
                       onToggleSet(exerciseIndex, setIndex);
@@ -137,33 +141,37 @@ export default function WorkoutCard({
                         : `Complete set ${setIndex + 1} for ${exercise.name}`
                     }
                     aria-pressed={set.completed}
-                    className={`p-3 ${
+                    className={
                       set.completed
-                        ? "bg-success opacity-80 text-dark"
-                        : "bg-muted"
-                    }`}
+                        ? "btn-icon btn-icon-compact set-check-btn set-check-btn-completed"
+                        : "btn-icon btn-icon-compact set-check-btn"
+                    }
                   />
                   {!set.completed && (
                     <Button
+                      type="button"
                       text=""
                       onClick={() => onRemoveSet(exerciseIndex, setIndex)}
                       Icon={Trash}
                       iconSize={16}
                       aria-label={`Remove set ${setIndex + 1} for ${exercise.name}`}
-                      className="p-3 bg-danger"
+                      className="btn-icon btn-icon-compact btn-danger-subtle"
                     />
                   )}
                 </div>
               </div>
             ))}
+
             <Button
-              text="ADD SET"
+              type="button"
+              text="Add Set"
               onClick={() => onAddSet(exerciseIndex)}
-              Icon={PlusCircle}
+              Icon={Plus}
               iconSize={16}
-              className="flex justify-center items-center button btn-muted w-full font-bold text-lg p-2 mt-2 letter-spacing-2 gap-3"
+              className="btn-secondary workout-add-set-btn"
             />
           </div>
+
           {activeRest?.exerciseIndex === exerciseIndex && (
             <RestTimer
               restTime={activeRest.durationSeconds}
@@ -173,7 +181,7 @@ export default function WorkoutCard({
               }}
             />
           )}
-        </div>
+        </article>
       ))}
     </>
   );

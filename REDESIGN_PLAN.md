@@ -7,7 +7,7 @@ A pure-appearance visual upgrade (plus larger multi-line text boxes with a share
 | 1 | Visual foundation: matte tokens, typography, CSS utility fixes & subtle motion | Done | `src/css/`, `package.json` (fonts), `index.html`, `.memory/knowledge/design-system.md` |
 | 2 | Core UI primitives & app chrome (buttons, inputs/textareas, modals, frosted bottom nav) | Done | `src/css/index.css`, `src/shared/inputLimits.ts`, `TextArea.tsx` (or `TextInput.tsx`), `Layout.tsx`, `Modal.tsx`, `NavIcon.tsx`, `SyncStatusBanner.tsx` |
 | 3 | Calm Welcome screen, Auth modal & Onboarding wizard polish (incl. 500-char multi-line constraints/priorities) | Done | `WelcomeScreen.tsx`, `AuthModal.tsx`, `ProfileSetupForm.tsx`, `DisplayStep.tsx`, `InputStep.tsx`, `Slider.tsx` |
-| 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | In Progress (4A done) | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
+| 4 | Core workout loop: Plan Dashboard, Active Workout, Rest Timer ring & 500-char multi-line Weekly Report | Done | `PlanDashboardContent.tsx`, `WeekSelector.tsx`, `Schedule.tsx`, `ActiveWorkout.tsx`, `WorkoutCard.tsx`, `RestTimer.tsx`, `FeedbackModal.tsx` |
 | 5 | History & Profile polish (`LogsScreen`, `ProfileDetailsCard`, `AccountActionsSection`, 500-char `ReportIssueModal`) | Pending | `LogsScreen.tsx`, `ProfileDetailsCard.tsx`, `AccountActionsSection.tsx`, `ReportIssueModal.tsx` |
 
 ---
@@ -162,13 +162,13 @@ Target `:root` palette and geometry in `src/css/utils.css`:
   - **Exercise rows:** Align monospace amber `E1`/`E2` prefixes, crisp exercise names, and right-aligned subtle `--bg-elevated` monospace pills (`4×6`, `3×8`).
 - [x] **Weekly Check-in Modal (`FeedbackModal.tsx`):**
   - Upgrade the weekly report input from single-line `TextInput` to the larger multi-line `TextArea` (`rows={4}`, `maxLength={MAX_TEXT_INPUT_LENGTH}` = `500`) with a quiet `{feedback.length} / 500` character counter underneath.
-- [ ] **Active Workout Header & Set Rows (`ActiveWorkout.tsx`, `WorkoutCard.tsx`):**
+- [x] **Active Workout Header & Set Rows (`ActiveWorkout.tsx`, `WorkoutCard.tsx`):**
   - Frosted sticky top bar (`--bg-nav`, `backdrop-filter: blur(14px)`, `border-bottom: 1px solid var(--border-color)`, `top: 0`) with framed back button, centered amber tabular elapsed timer, and crisp `Finish` button.
   - Fix `.grid-cols-workout` to a clean 4-column layout (`2.8rem 1fr 1fr auto`, `gap: 1rem`) and add subtle uppercase monospace column headers (`SET`, `LBS`, `REPS`).
   - **Completed sets:** Replace `bg-success opacity-50` with a calm `.set-row-completed` class (`background-color: var(--success-tint); border: 1px solid var(--success-border); border-radius: var(--radius-sm);`) and a crisp emerald check button.
   - **Active/upcoming sets:** Recessed dark weight/reps inputs that highlight amber only on focus, muted check button, and understated `.btn-danger-subtle` trash button.
   - Style `+ Add Set` as a clean full-width `--bg-elevated` bordered button.
-- [ ] **Rest Timer (`RestTimer.tsx`):**
+- [x] **Rest Timer (`RestTimer.tsx`):**
   - Replace the spinning `Clock` icon with a crisp flat-stroke SVG progress ring (`<svg>` with track `<circle>` in `--border-color` and active arc `<circle>` in `--primary`, `strokeLinecap="round"`, driven by `timeLeft / initialRestTime` via `strokeDashoffset` SVG attribute — zero glow, zero inline styles).
   - Display quiet uppercase monospace `RESTING` above the ring, large tabular `01:15` countdown in `--text-main` centered inside the ring, and muted `OF 02:00` total below it.
   - Stack clean `Skip Rest` (`.btn-primary`) and `+30 Seconds` (`.btn-secondary`) buttons underneath.
