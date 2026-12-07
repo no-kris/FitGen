@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const STORE_MODULE_PATH = "./activeWorkoutStore";
@@ -18,6 +21,14 @@ describe("activeWorkoutStore", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("migrates module from .js to .ts", () => {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    expect(existsSync(resolve(currentDir, "activeWorkoutStore.ts"))).toBe(true);
+    expect(existsSync(resolve(currentDir, "activeWorkoutStore.js"))).toBe(
+      false
+    );
   });
 
   it("exports versioned STORAGE_KEYS for active and legacy keys", async () => {
@@ -191,6 +202,39 @@ describe("activeWorkoutStore", () => {
       throw new Error("storage blocked");
     });
     expect(() => activeWorkoutStore.clear()).not.toThrow();
+  });
+
+  it("clear removes all fitgen-active* and fitgen:active* keys while leaving unrelated keys intact", async () => {
+    const mod = await loadStoreModule();
+    expect(mod).not.toBeNull();
+    const { activeWorkoutStore, STORAGE_KEYS } = mod;
+
+    expect(Object.keys(STORAGE_KEYS).sort()).toEqual([
+      "ACTIVE_WORKOUT",
+      "LEGACY_ACTIVE_WORKOUT",
+    ]);
+
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_WORKOUT, "{}");
+    localStorage.setItem(STORAGE_KEYS.LEGACY_ACTIVE_WORKOUT, "{}");
+    localStorage.setItem("fitgen-active-w1-d1", "{}");
+    localStorage.setItem("fitgen-active-backup", "{}");
+    localStorage.setItem("fitgen:active:v0", "{}");
+    localStorage.setItem("fitgen:active:v2", "{}");
+    localStorage.setItem("theme", "dark");
+    localStorage.setItem("unrelated-key", "keep-me");
+    localStorage.setItem("fitgen-profile", "keep-me-too");
+
+    activeWorkoutStore.clear();
+
+    expect(localStorage.getItem("fitgen:active:v1")).toBeNull();
+    expect(localStorage.getItem("fitgen-active")).toBeNull();
+    expect(localStorage.getItem("fitgen-active-w1-d1")).toBeNull();
+    expect(localStorage.getItem("fitgen-active-backup")).toBeNull();
+    expect(localStorage.getItem("fitgen:active:v0")).toBeNull();
+    expect(localStorage.getItem("fitgen:active:v2")).toBeNull();
+    expect(localStorage.getItem("theme")).toBe("dark");
+    expect(localStorage.getItem("unrelated-key")).toBe("keep-me");
+    expect(localStorage.getItem("fitgen-profile")).toBe("keep-me-too");
   });
 
   it("save catches localStorage errors without throwing", async () => {

@@ -1,10 +1,13 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const callModelMock = vi.hoisted(() => vi.fn());
+const requestNextWeekPlanMock = vi.hoisted(() => vi.fn());
+const legacyCallModelMock = vi.hoisted(() => vi.fn());
 const getUserTokenMock = vi.hoisted(() => vi.fn(async () => "mock-id-token"));
 
 vi.mock("../services/api/callModel", () => ({
-  default: callModelMock,
+  default: legacyCallModelMock,
+  requestNextWeekPlan: requestNextWeekPlanMock,
 }));
 
 vi.mock("./getUserToken", () => ({
@@ -13,17 +16,20 @@ vi.mock("./getUserToken", () => ({
 
 import generateNextWeekPlan from "./generateNextWeekPlan";
 
-function makeProfile() {
+function makeProfile(overrides = {}) {
   return {
     goal: "build muscle",
     level: "intermediate",
     equipment: "full gym",
     selectedDays: ["Monday", "Wednesday", "Friday"],
-    sessionDuration: 60,
+    duration: 60,
+    exclusions: "  shoulder  ",
+    priorities: "",
+    ...overrides,
   };
 }
 
-function makePlan() {
+function makePlan(overrides = {}) {
   return {
     programName: "Hypertrophy Protocol",
     description: "Progressive overload",
@@ -36,101 +42,155 @@ function makePlan() {
             dayNumber: 1,
             dayName: "Monday",
             focus: "Push",
-            exercises: [{ name: "Bench Press" }],
+            exercises: [
+              {
+                name: "Bench Press",
+                sets: 3,
+                reps: "8-12",
+                rest: "90s",
+                alternatives: ["DB Press"],
+              },
+            ],
           },
         ],
       },
     ],
+    ...overrides,
   };
 }
 
 describe("generateNextWeekPlan", () => {
   beforeEach(() => {
-    callModelMock.mockReset();
+    requestNextWeekPlanMock.mockReset();
+    legacyCallModelMock.mockReset();
     getUserTokenMock.mockReset();
     getUserTokenMock.mockResolvedValue("mock-id-token");
   });
 
-  it("builds recent history summary from flat workout entries without throwing", async () => {
-    const generatedWeek = {
-      weekNumber: 2,
-      description: "Week 2",
-      coachNotes: "Added volume",
-      schedule: [],
-    };
-    callModelMock.mockResolvedValueOnce({
+  it("sends lean structured payload with normalized profile, lastWeek, last 10 workouts, and feedback", async () => {
+    const generated = {
       programName: "Hypertrophy Protocol",
-      description: "Week 2 progression",
-      weeks: [generatedWeek],
-    });
+      weeks: [{ weekNumber: 2, description: "Week 2", coachNotes: "Added volume", schedule: [] }],
+    };
+    requestNextWeekPlanMock.mockResolvedValueOnce(generated);
 
-    const flatHistory = [
-      {
-        id: "w-1",
-        weekNumber: 1,
-        dayNumber: 1,
-        dayName: "Monday",
-        focus: "Push",
-        logs: [{ name: "Bench Press", sets: [] }, { name: "Dips", sets: [] }],
-        duration: 2700,
-        completedAt: "2026-11-20T10:00:00.000Z",
-      },
-    ];
+    const history = Array.from({ length: 12 }, (_, idx) => ({
+      id: `w-${idx + 1}`,
+      focus: `Focus ${idx + 1}`,
+      logs: [{ name: "Bench Press", sets: [] }],
+      duration: 2400,
+    }));
 
-    const result = await generateNextWeekPlan(
-      makeProfile(),
-      makePlan(),
-      flatHistory,
-      "Felt strong"
-    );
+    const result = await generateNextWeekPlan(makeProfile(), makePlan(), history, "Felt strong");
 
-    expect(result.weeks).toEqual([generatedWeek]);
-    expect(callModelMock).toHaveBeenCalledTimes(1);
-    const [prompt, token] = callModelMock.mock.calls[0];
+    expect(result).toBe(generated);
+    expect(requestNextWeekPlanMock).toHaveBeenCalledTimes(1);
+    const [payload, token] = requestNextWeekPlanMock.mock.calls[0];
     expect(token).toBe("mock-id-token");
-    expect(prompt).toContain(
-      "Push: 2 exercises completed. Duration: 45 minutes."
+    expect(payload).toEqual({
+      profile: {
+        goal: "build muscle",
+        level: "intermediate",
+        equipment: "full gym",
+        selectedDays: ["Monday", "Wednesday", "Friday"],
+        duration: 60,
+        exclusions: "shoulder",
+        priorities: "None",
+      },
+      programName: "Hypertrophy Protocol",
+      lastWeek: {
+        weekNumber: 1,
+        schedule: [
+          {
+            dayNumber: 1,
+            dayName: "Monday",
+            focus: "Push",
+            exercises: [{ name: "Bench Press" }],
+          },
+        ],
+      },
+      recentWorkouts: history.slice(-10),
+      feedback: "Felt strong",
+    });
+  });
+
+  it("excludes legacy sessionDuration alias and omits duration when undefined", async () => {
+    requestNextWeekPlanMock.mockResolvedValueOnce({ weeks: [{ weekNumber: 2, schedule: [] }] });
+    const legacyKey = ["session", "Duration"].join("");
+    const profile = makeProfile();
+    delete profile.duration;
+    profile[legacyKey] = 45;
+
+    await generateNextWeekPlan(profile, makePlan({ programName: null }), null, undefined);
+
+    expect(requestNextWeekPlanMock).toHaveBeenCalledTimes(1);
+    const [payload] = requestNextWeekPlanMock.mock.calls[0];
+    expect("duration" in payload.profile).toBe(false);
+    expect(legacyKey in payload.profile).toBe(false);
+    expect(payload.programName).toBe("");
+    expect(payload.recentWorkouts).toEqual([]);
+    expect(payload.feedback).toBe("");
+  });
+
+  it.each([null, undefined])(
+    "normalizes %s profile to valid empty required fields and omits duration",
+    async (profile) => {
+      requestNextWeekPlanMock.mockResolvedValueOnce({ weeks: [{ weekNumber: 2, schedule: [] }] });
+
+      await generateNextWeekPlan(profile, makePlan(), [], "");
+
+      expect(requestNextWeekPlanMock).toHaveBeenCalledTimes(1);
+      const [payload] = requestNextWeekPlanMock.mock.calls[0];
+      expect(payload.profile).toEqual({
+        goal: "",
+        level: "",
+        equipment: "",
+        selectedDays: [],
+        exclusions: "None",
+        priorities: "None",
+      });
+      expect("duration" in payload.profile).toBe(false);
+    }
+  );
+
+  it("throws before fetching token when plan or plan.weeks is missing or empty", async () => {
+    for (const badPlan of [null, undefined, {}, { weeks: [] }]) {
+      await expect(generateNextWeekPlan(makeProfile(), badPlan, [], "")).rejects.toThrow(
+        "Cannot generate next week without an existing plan"
+      );
+    }
+    expect(getUserTokenMock).not.toHaveBeenCalled();
+    expect(requestNextWeekPlanMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid server responses and propagates API errors", async () => {
+    for (const badResponse of [null, {}, { weeks: [] }, { weekNumber: 2, schedule: [] }]) {
+      requestNextWeekPlanMock.mockResolvedValueOnce(badResponse);
+      await expect(generateNextWeekPlan(makeProfile(), makePlan(), [], "")).rejects.toThrow(
+        "Failed to generate valid plan data"
+      );
+    }
+
+    requestNextWeekPlanMock.mockRejectedValueOnce(new Error("AI provider request timed out"));
+    await expect(generateNextWeekPlan(makeProfile(), makePlan(), [], "")).rejects.toThrow(
+      "AI provider request timed out"
     );
   });
 
-  it("supports legacy nested workout entries and missing fields gracefully", async () => {
-    const generatedWeek = { weekNumber: 2, schedule: [] };
-    callModelMock.mockResolvedValueOnce(generatedWeek);
+  it("contains zero prompt text in client source module", () => {
+    const tsUrl = new URL("./generateNextWeekPlan.ts", import.meta.url);
+    const jsUrl = new URL("./generateNextWeekPlan.js", import.meta.url);
+    expect(existsSync(tsUrl)).toBe(true);
+    expect(existsSync(jsUrl)).toBe(false);
 
-    const mixedHistory = [
-      {
-        workout: { focus: "Pull" },
-        logs: [{ name: "Row", sets: [] }],
-        duration: 1800,
-      },
-      {
-        id: "w-incomplete",
-        logs: null,
-      },
-    ];
-
-    const result = await generateNextWeekPlan(
-      makeProfile(),
-      makePlan(),
-      mixedHistory,
-      ""
-    );
-
-    expect(result).toEqual({ weeks: [generatedWeek] });
-    const [prompt] = callModelMock.mock.calls[0];
-    expect(prompt).toContain(
-      "Pull: 1 exercises completed. Duration: 30 minutes."
-    );
-    expect(prompt).toContain(
-      "Workout: 0 exercises completed. Duration: 0 minutes."
-    );
-  });
-
-  it("throws when the model returns invalid plan data", async () => {
-    callModelMock.mockResolvedValueOnce({ unexpected: true });
-
-    await expect(
-      generateNextWeekPlan(makeProfile(), makePlan(), [], "")
-    ).rejects.toThrow("Failed to generate valid plan data");
+    const source = readFileSync(tsUrl, "utf8");
+    for (const forbidden of [
+      "You are an expert fitness coach",
+      "OUTPUT FORMAT",
+      "STRICT, parseable JSON",
+      "Adjust volume to fit",
+    ]) {
+      expect(source).not.toContain(forbidden);
+    }
   });
 });

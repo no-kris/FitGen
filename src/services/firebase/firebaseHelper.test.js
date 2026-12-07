@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => {
@@ -45,6 +46,11 @@ describe("firebaseHelper", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
+  });
+
+  it("migrates module from .js to .ts", () => {
+    expect(existsSync(new URL("./firebaseHelper.ts", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("./firebaseHelper.js", import.meta.url))).toBe(false);
   });
 
   it("initializes Firestore with persistentLocalCache and persistentMultipleTabManager instead of getFirestore", async () => {
