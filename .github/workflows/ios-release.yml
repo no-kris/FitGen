@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-and-upload:
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: ios-release
     timeout-minutes: 30
 
